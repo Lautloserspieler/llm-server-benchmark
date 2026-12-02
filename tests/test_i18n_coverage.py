@@ -158,3 +158,29 @@ def test_explicit_config_language_wins(tmp_path, monkeypatch):
         assert i18n._("Fehler") == "Fehler"
     finally:
         i18n.set_language("de")
+
+
+
+def test_cli_help_descriptions_are_translatable():
+    tree = ast.parse((PACKAGE / "cli.py").read_text(encoding="utf-8"))
+    build_parser = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "build_parser")
+    literal_help = [node.value.value for node in ast.walk(build_parser)
+                    if isinstance(node, ast.keyword) and node.arg in {"help", "description"}
+                    and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str)]
+    assert literal_help == [], f"CLI help bypasses translation: {literal_help}"
+
+
+@pytest.mark.parametrize("language,root_text,run_text", [
+    ("de", "Reproduzierbarer LLM-Server-Benchmark", "Nur ein benanntes Modell testen"),
+    ("en", "Reproducible LLM server benchmark", "Test only the named model"),
+])
+def test_cli_help_uses_selected_language(language, root_text, run_text, capsys):
+    from llmbench.cli import main
+
+    i18n.set_language(language)
+    with pytest.raises(SystemExit) as root:
+        main(["--help"])
+    assert root.value.code == 0 and root_text in capsys.readouterr().out
+    with pytest.raises(SystemExit) as command:
+        main(["run", "--help"])
+    assert command.value.code == 0 and run_text in capsys.readouterr().out

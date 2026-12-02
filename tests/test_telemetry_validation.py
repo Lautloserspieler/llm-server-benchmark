@@ -164,8 +164,8 @@ class _Scripted(TelemetryProvider):
         self.initialized = False
 
 
-def _gpu(power: float | None = 100.0, util: float | None = 10.0) -> GpuSample:
-    sample = _empty_sample(0)
+def _gpu(power: float | None = 100.0, util: float | None = 10.0, index: int = 0) -> GpuSample:
+    sample = _empty_sample(index)
     sample.power_w = power
     sample.util_gpu_percent = util
     return sample
@@ -173,7 +173,7 @@ def _gpu(power: float | None = 100.0, util: float | None = 10.0) -> GpuSample:
 
 def test_mixed_vendor_order_is_stable_and_reindexed():
     nvidia = _Scripted([[_gpu(power=300.0)]] * 2)
-    amd = _Scripted([[_gpu(power=200.0), _gpu(power=210.0)]] * 2)
+    amd = _Scripted([[_gpu(power=200.0), _gpu(power=210.0, index=1)]] * 2)
     intel = _Scripted([[_gpu(power=90.0)]] * 2)
     composite = CompositeProvider([nvidia, amd, intel])
     for _ in range(2):
@@ -186,7 +186,7 @@ def test_mixed_vendor_order_is_stable_and_reindexed():
 def test_two_gpu_failure_keeps_following_device_position(failure):
     """If the AMD provider drops out, the Intel GPU must stay at position 2."""
     broken = [] if failure == "empty" else RuntimeError("rocm-smi crashed")
-    amd = _Scripted([[_gpu(power=200.0), _gpu(power=210.0)], broken])
+    amd = _Scripted([[_gpu(power=200.0), _gpu(power=210.0, index=1)], broken])
     intel = _Scripted([[_gpu(power=90.0)], [_gpu(power=91.0)]])
     composite = CompositeProvider([amd, intel])
 
@@ -201,7 +201,7 @@ def test_two_gpu_failure_keeps_following_device_position(failure):
 
 
 def test_composite_partial_loss_pads_only_the_missing_device():
-    amd = _Scripted([[_gpu(power=200.0), _gpu(power=210.0)], [_gpu(power=201.0)]])
+    amd = _Scripted([[_gpu(power=200.0), _gpu(power=210.0, index=1)], [_gpu(power=201.0)]])
     second_round = (lambda c: (c.sample_gpus(), c.sample_gpus())[1])(CompositeProvider([amd]))
     assert [s.power_w for s in second_round] == [201.0, None]
 
@@ -280,3 +280,78 @@ def test_partial_gpu_telemetry_never_fabricates_zero_energy():
     gpu = summary["gpus"][0]
     assert gpu["energy_j"] is None and gpu["avg_power_w"] is None
     assert summary["power"]["component_energy_j"] is None
+
+
+@pytest.mark.parametrize("bad", ["NaN", "Infinity", "-Infinity", "1e9999", True, -1])
+def test_amd_nonfinite_or_invalid_sensors_do_not_break_other_metrics(monkeypatch, bad):
+    info = dict(_AMD_FULL, **{"VRAM Total Used Memory (B)": bad, "Average Graphics Package Power (W)": bad})
+    (sample,) = _amd(monkeypatch, {"card0": info}).sample_gpus()
+    assert sample.memory_used_bytes is None and sample.power_w is None
+    assert sample.util_gpu_percent == 35.0
+
+
+def test_amd_device_ids_survive_reordering_missing_card_and_timeout(monkeypatch):
+    rounds = iter([
+        {"card3": _AMD_FULL, "card1": _AMD_FULL},  # discovery
+        {"card3": dict(_AMD_FULL, **{"GPU use (%)": "33"}), "card1": _AMD_FULL},
+        {"card3": dict(_AMD_FULL, **{"GPU use (%)": "34"})},
+        subprocess.TimeoutExpired("rocm-smi", 10),
+        {"card1": _AMD_FULL, "card3": _AMD_FULL},
+    ])
+
+    def run(*_args, **_kwargs):
+        result = next(rounds)
+        if isinstance(result, Exception):
+            raise result
+        return _cp(json.dumps(result))
+
+    monkeypatch.setattr("llmbench.telemetry.command_exists", lambda _name: True)
+    monkeypatch.setattr("llmbench.telemetry.run_capture", run)
+    provider = AmdProvider()
+    assert provider.initialize()
+    assert [sample.index for sample in provider.sample_gpus()] == [1, 3]
+    missing = provider.sample_gpus()
+    assert [sample.index for sample in missing] == [1, 3]
+    assert missing[0].util_gpu_percent is None and missing[1].util_gpu_percent == 34
+    assert all(sample.power_w is None for sample in provider.sample_gpus())
+    assert [sample.index for sample in provider.sample_gpus()] == [1, 3]
+
+
+@pytest.mark.parametrize("bad", ["NaN", "Infinity", "-Infinity", "1e308", True, -1])
+def test_intel_invalid_memory_values_are_unavailable(monkeypatch, bad):
+    provider = _intel(monkeypatch, {0: _xpu_payload(XPUM_STATS_MEMORY_USED=bad, XPUM_STATS_POWER=42), 1: "{}"})
+    sample = provider.sample_gpus()[0]
+    assert sample.memory_used_bytes is None and sample.power_w == 42
+
+
+@pytest.mark.parametrize("payload", [{"device_id": 1, "device_level": []}, {"device_level": 123}])
+def test_intel_wrong_device_or_malformed_metrics_yields_placeholder(monkeypatch, payload):
+    provider = _intel(monkeypatch, {0: json.dumps(payload), 1: "{}"})
+    assert all(getattr(provider.sample_gpus()[0], field) is None for field in METRIC_FIELDS)
+
+
+def test_composite_preserves_device_ids_without_mutating_provider_samples():
+    a, b = _gpu(power=200, index=2), _gpu(power=300, index=5)
+    provider = _Scripted([[a, b], [b], [b, a]])
+    composite = CompositeProvider([provider])
+    assert [sample.power_w for sample in composite.sample_gpus()] == [200, 300]
+    assert [sample.power_w for sample in composite.sample_gpus()] == [None, 300]
+    assert [sample.power_w for sample in composite.sample_gpus()] == [200, 300]
+    assert (a.index, b.index) == (2, 5)
+
+
+def test_composite_discovery_reserves_slots_before_first_sample_failure(monkeypatch):
+    unavailable = _Scripted([RuntimeError("failed first sample"), [_gpu(power=200)]])
+    monkeypatch.setattr(unavailable, "device_indices", lambda: [0])
+    healthy = _Scripted([[_gpu(power=90)], [_gpu(power=91)]])
+    monkeypatch.setattr(healthy, "device_indices", lambda: [0])
+    composite = CompositeProvider([unavailable, healthy])
+    assert [sample.power_w for sample in composite.sample_gpus()] == [None, 90]
+    assert [sample.power_w for sample in composite.sample_gpus()] == [200, 91]
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), -float("inf")])
+def test_nonfinite_power_breaks_energy_interval_instead_of_polluting_summary(bad):
+    samples = [{"ts": 0, "p": 10}, {"ts": 1, "p": bad}, {"ts": 2, "p": 10}, {"ts": 3, "p": 10}]
+    energy, seconds = _integrate_power(samples, lambda sample: sample["p"])
+    assert energy == 10 and seconds == 1

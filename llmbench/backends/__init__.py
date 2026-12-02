@@ -39,15 +39,11 @@ def get_backend_capabilities(cfg: dict[str, Any]) -> BackendCapabilities:
         from .vllm import VllmBackend
 
         return VllmBackend.capabilities
-    if name == "tgi":
-        from .tgi import TgiBackend
-
-        return TgiBackend.capabilities
     if name == "ollama":
         from .ollama import OllamaBackend
 
         return OllamaBackend.capabilities
-    raise ValueError(f"Unbekanntes Backend: {name!r}. Erlaubt: llama_cpp, vllm, tgi, ollama")
+    raise ValueError(f"Unbekanntes Backend: {name!r}. Erlaubt: llama_cpp, vllm, ollama")
 
 
 def get_backend(cfg: dict[str, Any]) -> BenchmarkBackend:
@@ -69,16 +65,6 @@ def get_backend(cfg: dict[str, Any]) -> BenchmarkBackend:
             root=Path(cfg.get("_config_dir") or "."),
         )
 
-    if name == "tgi":
-        from ..backend_setup import DEFAULT_TGI_IMAGE
-        from .tgi import TgiBackend
-
-        return TgiBackend(
-            tools.get("tgi_image") or DEFAULT_TGI_IMAGE,
-            endpoint_cfg=cfg.get("endpoint") or {},
-            root=Path(cfg.get("_config_dir") or "."),
-        )
-
     if name == "ollama":
         from ..backend_setup import DEFAULT_OLLAMA_IMAGE
         from .ollama import OllamaBackend
@@ -89,7 +75,7 @@ def get_backend(cfg: dict[str, Any]) -> BenchmarkBackend:
             root=Path(cfg.get("_config_dir") or "."),
         )
 
-    raise ValueError(f"Unbekanntes Backend: {name!r}. Erlaubt: llama_cpp, vllm, tgi, ollama")
+    raise ValueError(f"Unbekanntes Backend: {name!r}. Erlaubt: llama_cpp, vllm, ollama")
 
 
 __all__ = [

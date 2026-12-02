@@ -22,9 +22,9 @@ def test_ids_and_names_are_unique():
     assert len(set(ids)) == len(ids) and len(set(names)) == len(names)
 
 
-def test_vllm_and_tgi_share_the_huggingface_reference():
+def test_vllm_models_have_huggingface_references():
     for model in model_catalog.CATALOG:
-        assert model.reference("vllm") == model.reference("tgi")
+        assert model.reference("vllm").ref.count("/") == 1
 
 
 def test_every_reference_declares_its_precision():
@@ -60,7 +60,7 @@ def test_unmapped_models_are_reported_not_invented(monkeypatch):
 
 def test_models_keep_the_same_order_on_every_backend():
     order = {m.id: i for i, m in enumerate(model_catalog.CATALOG)}
-    for backend in ("llama_cpp", "ollama", "vllm", "tgi"):
+    for backend in ("llama_cpp", "ollama", "vllm"):
         ids = [m.id for m in model_catalog.models_for_backend(backend)]
         assert ids == sorted(ids, key=order.__getitem__)
 
@@ -78,7 +78,7 @@ def test_extreme_models_can_be_left_out():
         ("/models/gemma-3-1b-it-Q4_K_M.gguf", "llama_cpp", "gemma3-1b"),
         ("C:\\models\\Qwen3-8B-Q4_K_M.gguf", "llama_cpp", "qwen3-8b"),
         ("Qwen/Qwen3-8B", "vllm", "qwen3-8b"),
-        ("qwen/qwen3-8b", "tgi", "qwen3-8b"),
+        ("qwen/qwen3-8b", "vllm", "qwen3-8b"),
         ("gpt-oss:20b", None, "gpt-oss-20b"),
         ("something-else:7b", "ollama", None),
         ("gemma3:1b", "vllm", None),  # a tag is not a Hugging Face reference
@@ -138,7 +138,7 @@ def test_models_outside_the_catalog_keep_their_own_name_and_get_no_catalog_id(tm
         ("llama_cpp", "Qwen/Qwen3-8B", False, "error"),
         ("llama_cpp", "/models/x.gguf", False, None),          # a missing file is reported elsewhere
         ("vllm", "gemma3:1b", False, "error"),
-        ("tgi", "qwen3:8b", False, "error"),
+        ("vllm", "qwen3:8b", False, "error"),
         ("vllm", "Qwen/Qwen3-8B", False, None),
         ("ollama", "Qwen/Qwen3-8B", False, "warning"),
         ("ollama", "someuser/model:7b", False, None),        # namespaced Ollama tag

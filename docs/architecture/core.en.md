@@ -47,7 +47,7 @@ remains valid until a deliberate migration replaces parts of it.
 ## The core must not
 
 - know runtime-specific HTTP paths,
-- spread TGI/Ollama/llama.cpp name checks throughout orchestration,
+- spread vLLM/Ollama/llama.cpp name checks throughout orchestration,
 - calculate WER, RTF, mAP, or other task-specific quality metrics itself,
 - create a universal score from unrelated tasks,
 - invent missing measurements or silently treat them as zero.

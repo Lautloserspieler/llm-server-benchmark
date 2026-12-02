@@ -4,9 +4,22 @@
 
 ## Unreleased
 
+## 1.7.0 — 2026-12-02
+
+### Weitere v1.7.0-Korrekturen (#121–#124)
+
+- HTTP-OOM-Stress uebernimmt nur positive ganzzahlige, bestaetigte Tokenzahlen als verifizierte Kapazitaet; `actual_unverified` hat auch bei numerischem Wert Vorrang.
+- Telemetrie: AMD-Geraete behalten ihre Plaetze bei geaenderter CLI-Reihenfolge, fehlenden Karten und Timeouts. CompositeProvider ordnet nach Provider und lokaler Geraete-ID zu, reserviert erkannte Geraete vor der ersten Messung und veraendert keine Samples der Unterprovider. Einzelne fehlende NVML-Sensoren loeschen keine anderen Messwerte. NaN/Inf, boolesche und negative Sensorwerte bleiben unverfuegbar; ungueltige Leistungswerte unterbrechen die Energieintegration.
+- CLI-Hilfetexte und Beschreibungen werden vollstaendig ueber die DE/EN-Sprachauswahl ausgegeben. CI prueft alle 21 Unterbefehle in beiden Sprachen, auch aus sauberen Windows-/Linux-Wheel-Installationen.
+- Soak-Cleanup stoppt den Monitor auch bei Fehler oder Abbruch und versucht das Stoppen beider Server unabhaengig voneinander. Abgebrochene Laeufe sichern `raw_soak.json` mit Status, angeforderter/tatsaechlicher Dauer und Telemetrie; Cleanup-Fehler verhindern einen erfolgreichen Status. Ein Kurztest bleibt kein Achtstunden-Nachweis.
+
+### TGI-Entfernung (#167)
+
+TGI wurde in v1.7.0 gemaess [#167](https://github.com/Lautloserspieler/llm-server-benchmark/issues/167) einschliesslich Legacy-Support entfernt. Als Gruende nennt der Maintainer unzureichende Leistung, Zuverlaessigkeit und Wartbarkeit. Konfigurationen mit `tools.backend: tgi` werden abgewiesen; llama.cpp, vLLM oder Ollama mit passender Modellreferenz und passendem Profil auswaehlen. SGLang-Beta ist fuer v1.8.0 geplant und noch nicht auswaehlbar. Historische TGI-Ergebnisse bleiben lesbar. Bereits geladene Docker-Images und Modell-Volumes bleiben auf der Festplatte; bei Bedarf ausdruecklich mit Docker entfernen.
+
 ### Modelle waehrend des Setups herunterladen
 
-- Gemma 3 1B verwendet fuer vLLM/TGI jetzt das oeffentlich erreichbare BF16-Repository `unsloth/gemma-3-1b-it` ohne Hugging-Face-Zugangsfreigabe; die Gemma-Lizenz gilt weiterhin.
+- Gemma 3 1B verwendet fuer vLLM jetzt das oeffentlich erreichbare BF16-Repository `unsloth/gemma-3-1b-it` ohne Hugging-Face-Zugangsfreigabe; die Gemma-Lizenz gilt weiterhin.
 - `select-models --prepare` laedt jetzt auch die ausgewaehlten vLLM-Modelle direkt in den persistenten Runtime-Cache, mit sichtbarem Fortschritt und Bereinigung des separaten Download-Containers. Fehlgeschlagene Downloads verhindern eine falsche Erfolgsmeldung; bereits geladene Dateien bleiben fuer Wiederholungen erhalten.
 - Vorhandene Hugging-Face-Anmeldungen werden fuer Download und vLLM-Start uebernommen, ohne Tokens in Konfiguration oder Kommandozeilen zu schreiben. Geschuetzte Modelle benoetigen weiterhin die Freigabe ihrer Lizenz durch den Nutzer.
 - Bootstrap ergaenzt bei Container-Backends keine ungewählten GGUF-Dateien mehr; die explizite Modellauswahl bleibt erhalten.
@@ -33,7 +46,7 @@
 
 ### Release- und Supportstatus abgeglichen
 
-- README, Roadmap, Architektur-Dokumentation und Wiki fuehren Ollama und Intel-Telemetrie als implementiert, TGI als eingestellt/noch enthalten und SGLang als geplanten Ersatz ohne verfuegbaren Adapter. Historische Phasen sind als solche gekennzeichnet; die CI-Matrix entspricht Python 3.10/3.12/3.14 und mypy auf Linux/Windows mit Python 3.12.
+- README, Roadmap, Architektur-Dokumentation und Wiki fuehren Ollama und Intel-Telemetrie als implementiert, TGI als in v1.7.0 entfernt und SGLang als geplanten Ersatz ohne verfuegbaren Adapter. Historische Phasen sind als solche gekennzeichnet; die CI-Matrix entspricht Python 3.10/3.12/3.14 und mypy auf Linux/Windows mit Python 3.12.
 - Das zweisprachige 1.7.0-Qualifikationsprotokoll trennt aktuelle CI-/Testnachweise von historischen Hardwaremessungen, gleicht offene Issues mit #167 ab und benennt die verbleibenden Ollama-, CUDA-/Windows-, Wiederholungs- und Soak-Nachweise. Release-Checklisten und Smoke-Beispiele verwenden ausdruecklich die aktiven Backends; Laufzeitcode und GitHub-Issue-Status bleiben unveraendert.
 
 ### Portable Typpruefung und isolierte Entwicklungsumgebung
@@ -54,18 +67,13 @@
 - Wer CUDA anfordert, bekommt bei einem Vulkan-/CPU-Build einen Fehler vor der Messung statt einer Vulkan-Messung. Neu: `llmbench install-llama-cpp --backend auto|cuda|vulkan|cpu`; der Installer speichert den angeforderten neben dem installierten Build-Typ und meldet nach der Installation deutlich, was laeuft.
 - Der Backend-Smoke-Test zeigt die GPU-API (z. B. `GPU (cuda)`) und bricht bei angefordertem CUDA ohne CUDA-Geraet ab.
 
-### TGI wird eingestellt
-
-- Entscheidung in #167: TGI wird aus der Unterstuetzung genommen und durch SGLang ersetzt (geplant fuer 1.8.0). Die TGI-Validierung (#120) entfaellt fuer 1.7.0; Roadmap und Qualifikationsprotokoll sind angepasst. Der TGI-Code bleibt bis zur Entfernung unveraendert.
-
 ### v1.7.0-Qualitaetsgates (Issues #120 bis #123)
 
 - Typpruefung: die mypy-Ausnahmeliste ist vollstaendig entfernt (alle 71 Module werden geprueft), ebenso die Ruff-Ausnahmen je Datei. Der Coverage-Gate steigt von 45 % auf 75 % (gemessen: 81 %, mit Branch-Coverage); kritische Rechen-/Probe-Module muessen mindestens 85 % Branch-Coverage erreichen (`scripts/check_module_coverage.py`). Neuer Windows-CLI-Smoke mit sauberer Wheel-Installation.
 - Backend-Installationszustand wird atomar geschrieben; ein unterbrochener Pull hinterlaesst keinen halben Zustand. Fehlgeschlagene Asset-Downloads (Netzwerk/Proxy) melden jetzt einen verstaendlichen Fehler mit Proxy-Hinweis und entfernen Teildateien.
-- TGI: Startfehler tragen eine stabile Kategorie (`model_not_found`, `invalid_configuration`, `out_of_memory`, `startup_timeout`, `container_exited`, `startup_failed`). Ctrl+C waehrend des Health-Wartens stoppt den eigenen Container jetzt zuverlaessig.
 - Telemetrie: der AMD-Provider erfindet keine Nullwerte mehr fuer fehlende Sensoren. Faellt ein Hersteller-Provider in einer Messrunde aus, behalten die Geraete der anderen Hersteller ihre Position. Ergebnisse enthalten `units`, `sampling` (Intervall, Jitter, Sampler-Overhead) und `sample_completeness` je GPU. Leistungsintegration ueberbrueckt keine Luecken von mehr als zehn Messintervallen (mindestens 10 s).
-- Smoke-Test: `--cycles N` wiederholt Start/Stopp je Backend. Neues Qualifikationsprotokoll `docs/validation/v1.7.0-qualification.md`: es trennt, was die Testsuite belegt, von den Nachweisen, die echte Hardware brauchen. Auf einer RTX 5070 unter Linux sind die Start/Stopp-Zyklen (Ollama, vLLM, llama.cpp), die NVIDIA-Telemetrie, der Ollama-Kontexttest und der llama.cpp-Soak belegt; offen sind TGI, AMD/Intel, Windows, ein zweiter Ollama-Stand und CUDA.
-- Der Soak-Test wird fuer Backends ohne `multi_model` (Ollama, vLLM, TGI) mit klarer Meldung uebersprungen und nicht mehr mitgezaehlt, statt mit „llama-server wurde nicht bereit“ zu scheitern. Auf einer RTX 5070 scheiterte der Soak mit Ollama, mit llama.cpp lief er.
+- Smoke-Test: `--cycles N` wiederholt Start/Stopp je Backend. Neues Qualifikationsprotokoll `docs/validation/v1.7.0-qualification.md`: es trennt, was die Testsuite belegt, von den Nachweisen, die echte Hardware brauchen. Auf einer RTX 5070 unter Linux sind die Start/Stopp-Zyklen (Ollama, vLLM, llama.cpp), die NVIDIA-Telemetrie, der Ollama-Kontexttest und der llama.cpp-Soak belegt; die aktuell offenen Hardware- und Soak-Nachweise sind im Qualifikationsprotokoll aufgefuehrt.
+- Der Soak-Test wird fuer Backends ohne `multi_model` (Ollama, vLLM) mit klarer Meldung uebersprungen und nicht mehr mitgezaehlt, statt mit „llama-server wurde nicht bereit“ zu scheitern. Auf einer RTX 5070 scheiterte der Soak mit Ollama, mit llama.cpp lief er.
 - Tests: Ollama-Kontextstufen 1024/4096/8192 (exakter, unzureichender und gekuerzter Verbrauch), Fehlerpfade fuer fehlendes Docker, fehlende NVIDIA-Runtime, CPU-only Ollama, Proxy-/Download-Fehler und unterbrochenes Setup.
 
 ### Sicherheits-Hardening fuer v1.7.0
@@ -81,8 +89,8 @@
 
 - Der Starter installiert fehlende Backends, bevorzugt verfuegbare GPUs und zeigt Fortschritt, Phasenlaufzeiten sowie eine kompakte Ergebnisuebersicht. CPU-Modus, strenge Auswertung und Installation lassen sich explizit steuern.
 - Isolierte Smoke-Container, automatische Portauswahl, sofortige Absturzerkennung, gesicherte Logs und atomare Teilberichte verbessern Fehlerbehandlung und Abbruch/Cleanup.
-- Kleine vLLM-/TGI-Profile begrenzen Speicher und Warmup; TGI nutzt fuer den Smoke-Test den allgemeinen Transformers-GPU-Pfad ohne FlashAttention/FlashInfer. Normale Benchmarkprofile bleiben unveraendert. OpenAI-Requests uebertragen den konfigurierten Modellnamen.
-- Praxistest auf einer RTX 5070: llama.cpp, Ollama, vLLM und TGI haben gemeinsam Start, Health-Check, Generierung und Cleanup bestanden. Regressionstests und deutsche/englische Dokumentation erweitert.
+- Kleine vLLM-Smoke-Profile begrenzen Speicher und Warmup. Normale Benchmarkprofile bleiben unveraendert. OpenAI-Requests uebertragen den konfigurierten Modellnamen.
+- Praxistest auf einer RTX 5070: llama.cpp, Ollama und vLLM haben gemeinsam Start, Health-Check, Generierung und Cleanup bestanden. Regressionstests und deutsche/englische Dokumentation erweitert.
 - AMD-Telemetrie ignoriert gueltiges JSON ohne Objektstruktur, statt beim Einlesen fehlerhafter CLI-Ausgaben abzustuerzen.
 
 
@@ -108,7 +116,7 @@
 - Schema v3 akzeptiert optionale Felder `task`, `workload` und `dataset`; ältere v3-Resultate ohne diese Felder bleiben unverändert lesbar. Kein universeller Score, fehlende Werte werden nie als 0 gespeichert.
 - Architekturdokumente (`docs/architecture/`) und Roadmap aktualisiert.
 
-### Stresstests für vLLM, TGI und Ollama
+### Stresstests für vLLM und Ollama
 
 - Neuer generischer HTTP-Kontext-/OOM-Probe (`llmbench/backends/http_probe.py`): vLLM, TGI und
   Ollama deklarieren `oom_probe` jetzt wahrheitsgemäß als unterstützt. Fehlschläge erhalten eine
@@ -119,9 +127,61 @@
   (`llama3.2:3b`, `org/model`) werden nicht mehr zu Dateipfaden aufgelöst (auch im TTFT-Stresstest).
 - `quantization` und `multi_model` bleiben für diese Backends unsupported (`backend_capability_missing`, Exitcode 2);
   Begründung in `docs/architecture/backends.md`.
-- Tests gegen einen lokalen Fake-HTTP-Server (`tests/test_http_probe.py`): TGI-/vLLM-/Ollama-Antworten, OOM-,
-  Validierungs-, Timeout-, Verbindungsabbruch-, Abbruch- und Cleanup-Fälle sowie TGI-Health und Start/Stopp.
+- Tests gegen einen lokalen Fake-HTTP-Server (`tests/test_http_probe.py`): vLLM-/Ollama-Antworten, OOM-,
+  Validierungs-, Timeout-, Verbindungsabbruch-, Abbruch- und Cleanup-Fälle sowie vLLM-Health und Start/Stopp.
   Noch nicht gegen echte GPU-/Docker-Läufe validiert.
+
+### Weitere Commits (Originaltitel)
+
+- fix: stabilize v1.7 model setup and context qualification (3539ddf)
+- ci: streamline workflows and add reviewed manual release automation (#186) (5e82f86)
+- feat: offer the same models on every backend (shared model catalog) (#175) (a547984)
+- feat: add read-only hardware qualification preflight (#185) (cc38cb0)
+- docs: reconcile backend support and v1.7 release readiness (#184) (f7dd888)
+- fix: make type checks portable across Windows and Linux (#183) (58a3230)
+- fix: stabilize community exports, Apple diagnostics and Ollama updates (#182) (3861145)
+- feat: never run Vulkan silently instead of CUDA on NVIDIA (#174) (d53d101)
+- docs: record that TGI is being discontinued (#167) (#173) (30b8337)
+- feat: v1.7.0 quality gates, probe/telemetry hardening, qualification protocol (#172) (439097a)
+- ci(security): migrate pinned CodeQL Action v3 to v4.39.2 (#171) (ca593cc)
+- ci(security): make OpenSSF Scorecard findings actionable (#170) (69ee26d)
+- fix: harden security for v1.7.0 (#168) (8afe717)
+- feat: automate GPU backend smoke tests with progress and safe startup (#166) (09f8f57)
+- feat: automatically download Gemma 3 1B for llama.cpp smoke test (#164) (79035c6)
+- fix: prepare smoke test dependencies and skip missing GGUF (#163) (876912a)
+- docs: start Linux backend smoke check with bash (#162) (e9a57ba)
+- feat: one-command smoke test for all backends (#161) (0d11282)
+- chore: propose vllm v0.32.0 reference (#159) (6ec185e)
+- chore: propose llama_cpp b12052 reference (#160) (db6c4fa)
+- fix: detect llama.cpp numbered builds in release watch (#157) (c7f36e5)
+- feat: weekly release watch for llama.cpp, vLLM and TGI (#156) (181bbaf)
+- feat: select TTFT concurrency levels before stress run (#155) (c5d2ef6)
+- fix: keep CPU/GPU selection in Ollama stress tests (#154) (0e7d3f8)
+- chore: propose Ollama 0.40.13 reference (#153) (9c50286)
+- Improve readability of Ollama release review PRs (#152) (f538aa0)
+- Automate weekly Ollama release review (#150) (4823984)
+- Pin the Ollama reference image and document updates (#121) (#149) (fd9e72a)
+- fix: distinguish HTTP validation errors from context failures (#121) (#148) (21659ec)
+- fix: avoid verifying ambiguous Ollama context probes (#121) (#147) (e67c472)
+- chore: introduce versioned GitHub issue label palette (#141) (b7df22d)
+- feat: Intel telemetry, HTTP stress probes and multimodal groundwork (#115) (f1d37cf)
+- chore(release): prepare 1.6.5 with stable Ollama backend (#114) (7fa0412)
+- fix: Docker pull progress, llama.cpp release pin and public report defaults (#113) (5089d7c)
+- fix(windows): allow Ollama with CPU-only Docker and honor saved setup (#112) (249a88d)
+- docs: mark TGI and Ollama as Beta pending extensive testing (#111) (57eadac)
+- Ollama-Berichte: Serverzeiten, Prefill/Decode, ruhigere Prozesswarnung, PDF-Layout (#110) (6a70da4)
+- Fix: Ollama-Messung sendet Modellname und Optionen, bessere Diagnose (#109) (ac6c23b)
+- Fix: Ollama-Modellreferenzen nicht mehr zu Dateipfaden umschreiben (#108) (c802e8c)
+- feat: download selected Ollama models during setup (#107) (84ca20d)
+- ci: skip Docker image build for Python-only PRs (#106) (43accea)
+- feat: add curated Ollama model selection (#105) (1253fd9)
+- fix: simplify setup and choose backend before runtime install (#104) (2112e80)
+- fix: select backend before backend-specific models (#103) (a1ce720)
+- fix: expose backend selection in setup and benchmark launchers (#102) (1fe00d6)
+- feat: Phase 3 Ollama backend integration (#101) (05d8b7e)
+- feat: Phase 2 TGI backend integration (#100) (6d201b5)
+- feat: Phase 1 backend capabilities and stress decoupling (#99) (c083f8c)
+- docs: define Phase 0 architecture contracts (#98) (3f97e44)
 
 ## 1.6.5
 

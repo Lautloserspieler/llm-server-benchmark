@@ -47,7 +47,7 @@ Textgenerierung. Das bleibt bis zu einer gezielten Migration gültig.
 ## Core darf nicht
 
 - Backend-spezifische HTTP-Pfade kennen.
-- TGI-, Ollama- oder llama.cpp-Sonderfälle über verstreute Namensprüfungen enthalten.
+- vLLM-, Ollama- oder llama.cpp-Sonderfälle über verstreute Namensprüfungen enthalten.
 - WER, RTF, mAP oder andere task-spezifische Qualitätsmetriken selbst berechnen.
 - einen universellen Score aus nicht vergleichbaren Tasks erzeugen.
 - fehlende Messwerte erfinden oder als 0 interpretieren.

@@ -10,9 +10,9 @@ assignees: []
 Bitte auf Deutsch oder Englisch ausfüllen — beides ist willkommen.
 Please fill this out in German or English — either is fine.
 
-Geht es um Unterstützung für ein neues Inferencing-Backend (vLLM, TGI, Ollama, ...)?
+Geht es um Unterstützung für ein neues Inferencing-Backend (vLLM, Ollama, ...)?
 Bitte stattdessen das "Backend Request"-Template verwenden.
-Is this about support for a new inference backend (vLLM, TGI, Ollama, ...)?
+Is this about support for a new inference backend (vLLM, Ollama, ...)?
 Please use the "Backend Request" template instead.
 -->
 

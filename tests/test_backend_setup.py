@@ -61,8 +61,8 @@ def test_unknown_backend_is_rejected(tmp_path: Path):
         backend_setup.ensure_backend("sglang", tmp_path)
 
 
-def test_supported_backends_include_vllm_tgi_and_ollama():
-    assert backend_setup.SUPPORTED_BACKENDS == ("ollama", "tgi", "vllm")
+def test_supported_backends_include_vllm_and_ollama():
+    assert backend_setup.SUPPORTED_BACKENDS == ("ollama", "vllm")
 
 
 def test_state_file_path_follows_runtime_convention(tmp_path: Path):
@@ -252,3 +252,10 @@ def test_read_state_tolerates_corrupt_file(tmp_path: Path):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("{not json", encoding="utf-8")
     assert backend_setup.read_state("vllm", tmp_path) is None
+
+
+def test_retired_tgi_install_does_not_pull_an_image(monkeypatch, tmp_path):
+    monkeypatch.setattr(backend_setup.docker_backend, "pull_image", lambda *_a, **_k: pytest.fail("retired image must not be pulled"))
+    with pytest.raises(ValueError, match="Unbekanntes Backend.*tgi"):
+        backend_setup.ensure_backend("tgi", tmp_path, "old-image:1")
+    assert list(tmp_path.iterdir()) == []

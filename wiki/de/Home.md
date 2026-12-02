@@ -41,7 +41,6 @@ llmbench misst nicht nur Tokens pro Sekunde, sondern speichert auch Testbedingun
 | llama.cpp | unterstützt | nativ |
 | vLLM | unterstützt | Docker |
 | Ollama | unterstuetzt (1.6.5) | Docker |
-| TGI | wird eingestellt; Adapter noch vorhanden, nicht validiert | Docker |
 | SGLang | geplanter TGI-Ersatz; noch kein Adapter | Docker (geplant) |
 
 Die [Qualifikationsnachweise](https://github.com/Lautloserspieler/llm-server-benchmark/blob/main/docs/validation/v1.7.0-qualification.md)

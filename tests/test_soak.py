@@ -1,4 +1,5 @@
 import json
+import asyncio
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -293,3 +294,66 @@ def test_run_soak_test_invokes_on_tick_with_remaining_time(tmp_path: Path, monke
     )
 
     assert len(ticks) >= 1
+
+
+@pytest.mark.parametrize("outcome", ["error", "interrupt"])
+def test_soak_failure_stops_monitor_and_both_servers_and_persists_evidence(tmp_path, monkeypatch, outcome):
+    backend = _FakeBackend()
+    stops = []
+
+    class Monitor:
+        def __init__(self, _interval):
+            pass
+
+        def set_target_pids(self, _pids):
+            pass
+
+        def start(self):
+            pass
+
+        def stop(self):
+            stops.append("monitor")
+            return {"sample_count": 1, "samples": [{"ts": 1}], "telemetry_source": "fixture"}
+
+    async def fail(*_args, **_kwargs):
+        if outcome == "interrupt":
+            raise asyncio.CancelledError()
+        raise RuntimeError("load failed")
+
+    monkeypatch.setattr("llmbench.soak.ResourceMonitor", Monitor)
+    monkeypatch.setattr("llmbench.soak._drive_both", fail)
+    args = (backend, "model.gguf", {"name": "CPU", "gpu_layers": 0}, {"name": "GPU", "gpu_layers": -1},
+            _soak_cfg(), {}, tmp_path)
+    if outcome == "interrupt":
+        with pytest.raises(asyncio.CancelledError):
+            run_soak_test(*args, duration_seconds=28800, label="failure")
+    else:
+        assert run_soak_test(*args, duration_seconds=28800, label="failure")["status"] == "failed"
+    report = json.loads((tmp_path / "soak_failure" / "raw_soak.json").read_text())
+    assert report["status"] == ("aborted" if outcome == "interrupt" else "failed")
+    assert report["telemetry"]["sample_count"] == 1
+    assert report["requested_duration_seconds"] == 28800
+    assert report["duration_seconds"] < 28800
+    assert stops == ["monitor"] and len(backend.stopped) == 2
+
+
+def test_gpu_cleanup_error_does_not_skip_cpu_cleanup_or_report_success(tmp_path, monkeypatch):
+    backend = _FakeBackend()
+    attempted = []
+
+    def stop(process):
+        attempted.append(process)
+        if len(attempted) == 1:
+            raise RuntimeError("GPU stop failed")
+
+    async def completed(*_args, **_kwargs):
+        request = {"ok": True, "output_tokens": 1, "tps": 1, "elapsed_seconds": 1}
+        return [request], [request]
+
+    monkeypatch.setattr(backend, "stop_server", stop)
+    monkeypatch.setattr("llmbench.soak._drive_both", completed)
+    result = run_soak_test(backend, "model.gguf", {"name": "CPU", "gpu_layers": 0},
+                           {"name": "GPU", "gpu_layers": -1}, _soak_cfg(), {}, tmp_path, 1, "cleanup")
+    assert len(attempted) == 2 and result["status"] == "failed"
+    saved = json.loads((tmp_path / "soak_cleanup" / "raw_soak.json").read_text())
+    assert saved["cleanup_errors"] == ["gpu: GPU stop failed"]

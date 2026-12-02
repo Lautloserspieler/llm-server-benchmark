@@ -22,7 +22,6 @@ Beweismaterial belegte Ergebnisse statt bloßer Tokens/s-Zahlen.
 | --- | --- | --- | --- |
 | llama.cpp | ✅ fertig | lokales Binary (`llama-bench`/`llama-server`) | Referenz-Backend |
 | vLLM | ✅ fertig (1.6.0) | Docker-Container (`vllm/vllm-openai`) | Phase A |
-| TGI | ⛔ wird eingestellt (Entscheidung in #167; Ersatz SGLang, geplant für 1.8.0) — bis zur Entfernung Beta ohne Validierung | Docker-Container (`ghcr.io/huggingface/text-generation-inference`) | Phase 2, OpenAI-kompatibles `/v1/completions`-Backend |
 | Ollama | ✅ fertig (1.6.5) | Docker-Container (`ollama/ollama`) | Phase 3, native `/api/generate`-API; lokaler GGUF-Import über Blob/Create-APIs |
 | SGLang | 📋 geplant (#167) | Docker-Container (geplant) | Beta fuer 1.8.0; vollstaendige Integration und Stabilitaetsvalidierung fuer 1.9.0 geplant; noch kein Adapter |
 
@@ -30,7 +29,7 @@ Beweismaterial belegte Ergebnisse statt bloßer Tokens/s-Zahlen.
 Der [v1.7.0-Qualifikationsstand](docs/validation/v1.7.0-qualification.md)
 enthaelt die vorhandenen Messnachweise und noch offenen Kombinationen.
 
-Die vorhandenen Server-Adapter (vLLM/Ollama sowie der noch enthaltene TGI-Adapter) laufen bewusst **ausschließlich als Docker-Container** —
+Die vorhandenen Server-Adapter (vLLM/Ollama) laufen bewusst **ausschließlich als Docker-Container** —
 kein natives/bare-metal-Setup wie bei llama.cpp. Docker (inklusive
 `nvidia-container-toolkit` für GPU-Zugriff) wird damit zur Voraussetzung für diese drei
 Backends. Das vereinfacht Installation/Deinstallation erheblich (siehe
@@ -72,7 +71,7 @@ mehr direkt, sondern verwenden `get_backend()` und prüfen benötigte Fähigkeit
 
 Ein nicht unterstützter Workload ist kein Benchmarkfehler: Er schreibt ein strukturiertes
 `status: skipped` mit `reason: backend_capability_missing` und liefert Exitcode 2.
-llama.cpp unterstützt die vorhandenen vier Stresspfade. vLLM, TGI und Ollama führen den
+llama.cpp unterstützt die vorhandenen vier Stresspfade. vLLM und Ollama führen den
 generischen TTFT/Concurrency-Stresstest und den HTTP-Kontext-/OOM-Probe aus
 (`llmbench/backends/http_probe.py`, inkl. Fehlerklassifikation `out_of_memory`,
 `context_exceeded`, `context_truncated`, `timeout`, `connection_error`; per Fake-HTTP-Server
@@ -102,8 +101,8 @@ geplanten Umfang und keine zugesagten Termine.
 
 | Release | Schwerpunkt | Tracking |
 | --- | --- | --- |
-| 1.7.0 | llama.cpp, vLLM und Ollama stabilisieren; HTTP-Probes, Telemetrie, Plattformen und Hardwareabnahme | [#116](https://github.com/Lautloserspieler/llm-server-benchmark/issues/116), #121–#124; TGI-Validierung #120 entfaellt durch #167 |
-| 1.8.0 | Tokenkalibrierung, Lastprofile, SLO/Goodput und Reports; TGI entfernen und SGLang-Beta einfuehren | [#117](https://github.com/Lautloserspieler/llm-server-benchmark/issues/117), #125–#128, [#167](https://github.com/Lautloserspieler/llm-server-benchmark/issues/167) |
+| 1.7.0 | llama.cpp, vLLM und Ollama stabilisieren; HTTP-Probes, Telemetrie, Plattformen, Hardwareabnahme; TGI entfernen | [#116](https://github.com/Lautloserspieler/llm-server-benchmark/issues/116), #121–#124; TGI-Validierung #120 entfaellt durch #167 |
+| 1.8.0 | Tokenkalibrierung, Lastprofile, SLO/Goodput und Reports; SGLang-Beta einfuehren | [#117](https://github.com/Lautloserspieler/llm-server-benchmark/issues/117), #125–#128, [#167](https://github.com/Lautloserspieler/llm-server-benchmark/issues/167) |
 | 1.9.0 | Adaptive Kapazitaet, Engine-Vergleich, Multi-Turn und Statistik; SGLang-Integration und Stabilitaet vervollstaendigen | [#118](https://github.com/Lautloserspieler/llm-server-benchmark/issues/118), #129–#132, #167 |
 | 2.0.0 | Multimodale Orchestrierung, STT, TTS, Bild, OCR, Embeddings und Abnahme | [#119](https://github.com/Lautloserspieler/llm-server-benchmark/issues/119), #133–#139 |
 
@@ -126,7 +125,7 @@ eine einheitliche, schöne Terminal-Oberfläche.
    unter Windows, nach Neustart automatisch weitermachen, Backend-Auswahl im Setup, Tests der
    Installer in CI.
 3. **Stresstests über Backend-Capabilities** ✅ *umgesetzt/merged* — die Stress-Pfade laufen über `get_backend()`; nicht unterstützte Workloads werden strukturiert mit Begründung übersprungen.
-4. **TGI-Backend** (Phase C) — wird eingestellt (#167), keine weitere Validierung für 1.7.0; bis zur Entfernung bleibt es Beta; `TgiBackend` ist in der Backend-Factory, der Konfiguration, dem Setup und dem Runner neben `VllmBackend` als containerisiertes, OpenAI-kompatibles HTTP-Backend registriert. **Ollama-Backend** (Phase B, nutzt vorhandene GGUFs) ist in 1.6.5 als stabil ausgeliefert (CPU und GPU).
+4. **TGI-Backend**: in v1.7.0 gemaess #167 entfernt. Ollama ist seit 1.6.5 stabil; SGLang-Beta ist fuer v1.8.0 geplant.
 
 ## Phasenplan (ursprünglich)
 
@@ -142,7 +141,7 @@ Fuer neue Arbeiten gelten der Entwicklungspfad oben und Entscheidung #167.
    kalibrierte HTTP-Requests statt eines externen Kommandozeilenwerkzeugs.
 3. **Phase C — TGI-Backend** ⛔ *durch #167 abgeloest*
    Der Adapter wurde umgesetzt, wird aber nicht weiter qualifiziert oder als
-   Legacy-Backend gepflegt. Entfernung und Ersatz durch SGLang sind geplant.
+   Legacy-Backend gepflegt. Die Entfernung erfolgt in v1.7.0; SGLang bleibt fuer v1.8.0 geplant.
 4. **Phase B — Ollama-Backend**
    Bewusst zuletzt unter den Backends, da die native Ollama-API (`/api/generate`) am
    stärksten von der OpenAI-kompatiblen Norm abweicht.

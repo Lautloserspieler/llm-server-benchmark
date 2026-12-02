@@ -24,7 +24,7 @@ auf denen v1.7+ aufbauen:
 | Begriff | Bedeutung | Beispiele |
 | --- | --- | --- |
 | **Task** | Was ein Modell fachlich tut | Textgenerierung, STT, TTS, OCR |
-| **Runtime/Backend** | Welche Software das Modell ausführt | llama.cpp, vLLM, TGI, Ollama |
+| **Runtime/Backend** | Welche Software das Modell ausführt | llama.cpp, vLLM, Ollama |
 | **Workload** | Wie eine Task reproduzierbar belastet wird | Long Context, Concurrency, 10 h STT |
 | **Metric** | Was innerhalb eines Workloads gemessen wird | Tokens/s, TTFT, WER, RTF |
 | **Telemetry** | Hardware-/Systemzustand parallel zur Messung | VRAM, Power, Temperatur |

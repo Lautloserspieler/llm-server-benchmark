@@ -7,7 +7,7 @@ backend, each with the reference that fits the backend:
 
 * ``ollama``    - Ollama library tag (``gemma3:1b``)
 * ``llama_cpp`` - GGUF repository, file pattern and quantization on Hugging Face
-* ``vllm``      - Hugging Face repository with the original weights (also used for TGI)
+* ``vllm``      - Hugging Face repository with the original weights
 
 The same model is not byte-identical across backends: GGUF and Ollama use a
 quantization (usually Q4_K_M), vLLM loads the original bf16/fp16 weights. The
@@ -27,9 +27,8 @@ from dataclasses import dataclass, field
 import re
 from typing import Any
 
-BACKENDS = ("llama_cpp", "ollama", "vllm", "tgi")
-# TGI loads the same Hugging Face weights as vLLM.
-_REF_KEY = {"llama_cpp": "llama_cpp", "ollama": "ollama", "vllm": "vllm", "tgi": "vllm"}
+BACKENDS = ("llama_cpp", "ollama", "vllm")
+_REF_KEY = {"llama_cpp": "llama_cpp", "ollama": "ollama", "vllm": "vllm"}
 
 
 @dataclass(frozen=True)

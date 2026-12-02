@@ -105,7 +105,7 @@ def _require_docker() -> str:
     if not exe:
         raise RuntimeError(
             _(
-                "Docker wurde nicht gefunden. Die Backends vLLM/Ollama/TGI laufen ausschliesslich "
+                "Docker wurde nicht gefunden. Die Backends vLLM/Ollama laufen ausschliesslich "
                 "als Container; installiere Docker (Linux) bzw. Docker Desktop (Windows/macOS) "
                 "und fuer GPU-Zugriff zusaetzlich das NVIDIA Container Toolkit."
             )

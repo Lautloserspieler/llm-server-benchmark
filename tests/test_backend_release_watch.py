@@ -55,19 +55,6 @@ def test_first_vllm_pin_uses_latest_stable_release():
     assert result["update"] is True  # Pin is needed even for a docs-only release.
 
 
-def test_tgi_release_tag_maps_to_published_image_tag(tmp_path: Path):
-    result = watch.review("tgi", [release("v3.3.5"), release("v3.3.6", "- Fix server")], "3.3.5")
-    assert result["candidate"] == "v3.3.6"
-    assert result["update"] is True
-    for name in watch.BACKENDS["tgi"]["files"]:
-        path = tmp_path / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("ghcr.io/huggingface/text-generation-inference:3.3.5\n")
-    watch.bump(tmp_path, result)
-    assert all("inference:3.3.6" in (tmp_path / name).read_text()
-               for name in watch.BACKENDS["tgi"]["files"])
-
-
 def test_vllm_bump_updates_default_tag_assertion(tmp_path: Path):
     for name in watch.BACKENDS["vllm"]["files"]:
         path = tmp_path / name

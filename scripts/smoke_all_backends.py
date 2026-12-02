@@ -42,7 +42,7 @@ from llmbench.endpoint import api_style_for  # noqa: E402
 from llmbench.http_bench import sanity_completion_async  # noqa: E402
 from llmbench.utils import auth_headers  # noqa: E402
 
-BACKENDS = ("llama_cpp", "ollama", "vllm", "tgi")
+BACKENDS = ("llama_cpp", "ollama", "vllm")
 HF_TINY = "Qwen/Qwen2.5-0.5B-Instruct"
 PHASES = {
     "prerequisites": "Voraussetzungen pruefen",
@@ -171,22 +171,12 @@ def _case(cfg: dict, name: str) -> tuple[str, dict]:
             "gpu_memory_utilization": cfg.get("_smoke_gpu_memory_utilization", 0.5),
             "additional_args": ["--enforce-eager", "--max-num-seqs", "1"],
         }
-    return HF_TINY, {
-        "name": "Smoke-GPU", "gpu_layers": -1, "tensor_parallel_size": 1,
-        "dtype": "float16", "max_input_length": 128, "max_total_tokens": 256,
-        "container_memory_gib": 12, "compilation_jobs": 1, "tgi_attention": "torch",
-        "additional_args": [
-            "--max-concurrent-requests", "1", "--max-best-of", "1",
-            "--max-client-batch-size", "1", "--max-batch-size", "1",
-            "--max-batch-prefill-tokens", "256", "--max-batch-total-tokens", "256",
-            "--cuda-graphs", "0", "--cuda-memory-fraction", "0.5", "--disable-custom-kernels",
-        ],
-    }
+    raise ValueError(f"Unsupported backend: {name}")
 
 
 def _use_gpu(cfg: dict, name: str) -> bool:
     device = cfg.get("_smoke_device", "auto")
-    if name in {"vllm", "tgi"}:
+    if name == "vllm":
         if device == "cpu":
             raise MissingPrerequisite(f"{name} braucht in diesem Adapter eine NVIDIA-GPU; CPU-Modus ist nicht verfuegbar")
         return True
@@ -271,7 +261,7 @@ def _prerequisite(
         return "Docker nicht erreichbar"
     if docker_backend.container_exists(backend_setup.container_name(name)):
         return "Benchmark-Container existiert bereits; bleibt unberuehrt"
-    if name in {"vllm", "tgi"} and not docker_backend.nvidia_runtime_available():
+    if name == "vllm" and not docker_backend.nvidia_runtime_available():
         return "NVIDIA-GPU in Docker nicht verfuegbar"
     if not require_installed:
         return None

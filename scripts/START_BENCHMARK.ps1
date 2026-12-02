@@ -38,7 +38,7 @@ Write-UiHeader "LLM Server Benchmark" (T 'start.subtitle')
 
 # --- Vollstaendiger llmbench-Docker-Modus ---------------------------------
 # Nur bei explizitem "docker". Im Standardmodus "auto" orchestriert llmbench
-# auf dem Host, damit Ollama/vLLM/TGI als separate Docker-Backends gestartet
+# auf dem Host, damit Ollama/vLLM als separate Docker-Backends gestartet
 # werden koennen.
 $Mode = if ($env:LLMBENCH_EXECUTION_MODE) { $env:LLMBENCH_EXECUTION_MODE.ToLowerInvariant() } else { "auto" }
 if (@("auto", "docker", "native") -notcontains $Mode) {

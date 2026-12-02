@@ -18,11 +18,15 @@ RUN git init /src/llama.cpp \
     && git fetch --depth 1 origin "${LLAMA_CPP_COMMIT}" \
     && git checkout --detach FETCH_HEAD \
     && test "$(git rev-parse HEAD)" = "${LLAMA_CPP_COMMIT}"
+# The benchmark uses the server API, so skip embedded UI assets and their
+# unpinned Hugging Face fallback, which may not match this llama.cpp commit.
 RUN cmake -S /src/llama.cpp -B /src/llama.cpp/build -G Ninja \
       -DCMAKE_BUILD_TYPE=Release \
       -DGGML_CUDA=ON \
       -DCMAKE_CUDA_ARCHITECTURES="${LLMBENCH_CUDA_ARCHITECTURES}" \
       -DLLAMA_CURL=OFF \
+      -DLLAMA_BUILD_UI=OFF \
+      -DLLAMA_USE_PREBUILT_UI=OFF \
       -DBUILD_SHARED_LIBS=OFF \
     && cmake --build /src/llama.cpp/build --target llama-bench llama-server -j"$(nproc)" \
     && test -x /src/llama.cpp/build/bin/llama-bench \

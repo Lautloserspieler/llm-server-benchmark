@@ -291,7 +291,9 @@ def _prompt_runtime_models(backend: str, config_path: Path, models_dir: Path) ->
         if model.tier != "EXTREME"
     ]
     table.add_row("A", _("Alle Standardmodelle (ohne Extreme)"), _("{count} Modelle").format(count=len(standard_refs)))
-    table.add_row("R", remote_label, _("Runtime laedt das Modell bei Bedarf"))
+    download_label = (_("Download bei der Einrichtung; Wiederverwendung im Benchmark")
+                      if backend == "vllm" else _("Runtime laedt das Modell bei Bedarf"))
+    table.add_row("R", remote_label, download_label)
     table.add_row("0", _("Keine Modelle konfigurieren"), _("Konfiguration bleibt ohne Modelle"))
     console.print(table)
     if missing:
@@ -380,6 +382,15 @@ def select_models_for_backend(
         pull_selected_models(
             root,
             selected,
+            log=lambda message: console.print(message),
+        )
+    elif backend == "vllm" and prepare_selected and selected:
+        from .vllm_setup import pull_selected_models as pull_huggingface_models
+
+        console.print()
+        console.print(_("Ausgewaehlte Hugging-Face-Modelle werden jetzt heruntergeladen."), style="bold cyan")
+        pull_huggingface_models(
+            root, selected, image=(cfg.get("tools") or {}).get("vllm_image"),
             log=lambda message: console.print(message),
         )
     return selected

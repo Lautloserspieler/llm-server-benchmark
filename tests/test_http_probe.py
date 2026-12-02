@@ -925,8 +925,7 @@ def test_ollama_oom_stress_does_not_verify_count_at_context_limit(monkeypatch, s
 # ------------------------------- Haertung v1.7 (Issue #121): Kontext 1024/4096/8192
 
 CONTEXT_STAGES = (1024, 4096, 8192)
-# The OOM stress driver ignores stages below 2048 tokens by design.
-STRESS_STAGES = (4096, 8192)
+STRESS_STAGES = CONTEXT_STAGES
 
 
 @pytest.mark.parametrize("context", CONTEXT_STAGES)

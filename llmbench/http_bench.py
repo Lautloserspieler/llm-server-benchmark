@@ -26,6 +26,7 @@ from typing import Any
 
 import httpx
 
+from .i18n import _
 from .monitor import ResourceMonitor, strip_samples
 from .utils import utc_now_iso, write_json
 
@@ -635,6 +636,9 @@ async def _run_long_context_kind(
         samples: list[float] = []
         prefill_samples: list[float] = []
         decode_samples: list[float] = []
+        observed_prompts: list[int] = []
+        observed_outputs: list[int] = []
+        context_verified = True
         num_ctx = bench_cfg.get("ollama_num_ctx") if api_style == API_STYLE_OLLAMA_NATIVE else None
         if num_ctx is not None and depth + prompt_tokens + gen_tokens > int(num_ctx):
             # Ollama kuerzt zu lange Prompts still auf num_ctx; der Messwert truege
@@ -656,8 +660,23 @@ async def _run_long_context_kind(
             request_id += 1
             details.append({"test": name, "repetition": rep, **_detail(res)})
             if not res["ok"]:
+                context_verified = False
                 errors.append(f"{name}: {res['error']}")
                 continue
+            measured_prompt = res["prompt_tokens"]
+            timings = res["server_timings"] or {}
+            usage = res["usage"] or {}
+            # Stream chunk counts are only an estimate; capability needs usage.
+            measured_output = timings.get(
+                "predicted_n", timings.get("tokens_predicted", usage.get("completion_tokens")),
+            )
+            if measured_prompt is not None:
+                observed_prompts.append(int(measured_prompt))
+            if measured_output is not None:
+                observed_outputs.append(int(measured_output))
+            if (measured_prompt is None or measured_prompt < depth + prompt_tokens
+                    or measured_output is None or measured_output < gen_tokens):
+                context_verified = False
             produced = res["output_tokens"] or gen_tokens
             consumed = res["prompt_tokens"] or (depth + prompt_tokens)
             duration = res["duration_seconds"]
@@ -673,10 +692,21 @@ async def _run_long_context_kind(
                 rate = _server_rate(timings, n_key, ms_key)
                 if rate is not None:
                     bucket.append(rate)
+        if not context_verified:
+            errors.append(
+                _("{test}: Kontext nicht verifiziert - benoetigt mindestens "
+                  "{input_tokens} Eingabe- und {output_tokens} Ausgabetokens "
+                  "in jeder Wiederholung; Server-Tokenzahlen fehlen oder sind kleiner.").format(
+                      test=name, input_tokens=depth + prompt_tokens, output_tokens=gen_tokens,
+                  )
+            )
         rows.append(_row(
             name, samples, n_prompt=prompt_tokens, n_gen=gen_tokens,
             n_depth=depth, backend_name=backend_name,
             extra={
+                "context_verified": context_verified,
+                "actual_prompt_tokens_min": min(observed_prompts) if observed_prompts else None,
+                "actual_output_tokens_min": min(observed_outputs) if observed_outputs else None,
                 "prefill_ts": statistics.fmean(prefill_samples) if prefill_samples else None,
                 "decode_ts": statistics.fmean(decode_samples) if decode_samples else None,
             },

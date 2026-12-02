@@ -63,9 +63,14 @@ def build_context_capability(result: dict[str, Any]) -> dict[str, Any]:
         n_gen = _as_int(row.get("n_gen")) or 0
         avg_ts = _as_number(row.get("avg_ts"))
 
-        if n_prompt > 0:
+        # HTTP prompt lengths are estimates until the server reports usage.
+        # Older HTTP rows without that evidence cannot verify a target depth.
+        verified = row.get("context_verified")
+        http_row = row.get("backend") in {"vllm", "ollama", "tgi", "endpoint"}
+        complete = avg_ts is not None and (verified is True or (verified is None and not http_row))
+        if n_prompt > 0 and complete:
             seen.add("prompt")
-        if n_gen > 0:
+        if n_gen > 0 and complete:
             seen.add("generation")
 
         if n_prompt > 0 and n_gen == 0:

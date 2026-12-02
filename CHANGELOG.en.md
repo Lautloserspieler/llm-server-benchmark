@@ -4,6 +4,22 @@
 
 ## Unreleased
 
+### Download selected models during setup
+
+- Gemma 3 1B now uses the public BF16 repository `unsloth/gemma-3-1b-it` for vLLM/TGI without Hugging Face access approval; the Gemma licence still applies.
+- `select-models --prepare` now downloads selected vLLM models into the persistent runtime cache, with visible progress and cleanup of the separate download container. Failed downloads prevent a false setup success; cached files remain available for retries.
+- Existing Hugging Face authentication is reused for downloading and starting vLLM without writing tokens into configuration or command lines. Gated models still require the user to accept their licence.
+- Bootstrap no longer adds unselected GGUF files for container backends, preserving the explicit model selection.
+
+### Local stabilization for 1.7.0 (#121–#124)
+
+- HTTP context tests verify a depth only when server-reported input and output counts meet the target in every repetition. Missing usage, failed repetitions and shorter prompts remain unverified; legacy HTTP rows without evidence no longer verify context. Rows retain minimum observed token counts.
+- Ollama and vLLM clean up owned containers after Ctrl+C during profile startup or failures before returning an endpoint handle. Unavailable logs no longer prevent cleanup; profile startup errors retain a stable category.
+- OOM stress accepts explicit 1024-token stages, times the entire startup phase including model preparation, and retains the largest actual consumed context. The automatic context sweep is unchanged.
+- The Windows installer test for absent NVIDIA hardware also isolates `nvidia-smi`, preventing a real host driver from bypassing the simulated case. Regression tests and local evidence are recorded in `docs/validation/2026-11-29-local.md`; outstanding hardware/soak acceptance remains separate.
+- Repeated smoke cycles retain individual server logs. Port selection also detects reachable Docker Desktop/WSL forwarders that a native bind check can miss. Documentation checks exclude generated runtime environments and evidence directories.
+- Shell scripts are checked out with LF on Windows as well, preserving Linux/Docker execution. Cancelled asynchronous OOM startup waits for its worker and cleans up handles created late or after failed model preparation.
+
 ### CI maintenance and manual releases
 
 - Dependabot groups minor/patch updates. Watchers support backend selection and renewed proposals after closed PRs. Action pins and token spelling are consistent.

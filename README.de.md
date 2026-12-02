@@ -555,7 +555,7 @@ Ein vLLM-Profil kann anschließend Optionen wie Tensor Parallelism und GPU Memor
 
 | Klasse | Modell | Ollama | llama.cpp (GGUF) | vLLM / TGI (Hugging Face) |
 | --- | --- | --- | --- | --- |
-| small | Gemma 3 1B | `gemma3:1b` · Q4_K_M | `ggml-org/gemma-3-1b-it-GGUF` · Q4_K_M | `google/gemma-3-1b-it` · bf16 |
+| small | Gemma 3 1B | `gemma3:1b` · Q4_K_M | `ggml-org/gemma-3-1b-it-GGUF` · Q4_K_M | `unsloth/gemma-3-1b-it` · bf16 |
 | small | Granite 4.2 3B | `granite4.2:3b` · Q4_K_M | `ibm-granite/granite-4.2-3b-GGUF` · Q4_K_M | `ibm-granite/granite-4.2-3b` · bf16 |
 | small | Qwen3 8B | `qwen3:8b` · Q4_K_M | `Qwen/Qwen3-8B-GGUF` · Q4_K_M | `Qwen/Qwen3-8B` · bf16 |
 | mid | DeepSeek-R1 14B | `deepseek-r1:14b` · Q4_K_M | `bartowski/DeepSeek-R1-Distill-Qwen-14B-GGUF` · Q4_K_M | `deepseek-ai/DeepSeek-R1-Distill-Qwen-14B` · bf16 |
@@ -571,6 +571,16 @@ Das Modell trägt auf **jedem Backend denselben Anzeigenamen**, damit `llmbench 
 Die Hugging-Face-Repositories und GGUF-Dateinamen wurden gegen den Hub geprüft (04.11.2026). Eine ungeprüfte Referenz erscheint in den Menüs als „(ungeprüft)“. Alles lässt sich mit `python scripts/verify_model_catalog.py` erneut prüfen (braucht Netzwerkzugriff).
 
 Normale Nutzer wählen Modelle während `setup.bat` / `setup.sh` in der Terminal-UI aus. **A / Alle Standardmodelle** wählt alles außer Extreme. Extreme muss ausdrücklich gewählt werden, damit niemals versehentlich ein sehr großer Download startet.
+
+Das Setup lädt die ausgewählten Modelle für llama.cpp, Ollama und vLLM direkt herunter.
+vLLM verwendet dabei denselben persistenten Hugging-Face-Cache wie beim späteren Benchmark;
+vorhandene Dateien werden wiederverwendet und unterbrochene Downloads fortgesetzt.
+Gemma 3 1B verwendet das öffentliche Repository `unsloth/gemma-3-1b-it` ohne
+Zugangsfreigabe; die Gemma-Lizenz gilt weiterhin. Für eigene zugangsbeschränkte
+Modelle muss das Hugging-Face-Konto zuerst Zugriff erhalten. Eine vorhandene Anmeldung (`hf auth login`) oder
+`HF_TOKEN` wird für Download und vLLM-Start übernommen; der Token wird nicht in
+`benchmark.yaml` geschrieben. Fehlgeschlagene Downloads beenden das Setup mit einem Fehler.
+Beim Start von Container-Backends ergänzt Bootstrap keine ungewählten GGUF-Dateien mehr.
 
 Die zugrunde liegende CLI `llmbench download --suite ...` bleibt für Automatisierung und fortgeschrittene/manuelle Nutzung verfügbar, ist aber nicht der normale Setup-Weg.
 

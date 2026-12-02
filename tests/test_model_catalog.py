@@ -73,6 +73,7 @@ def test_extreme_models_can_be_left_out():
     ("reference", "backend", "expected"),
     [
         ("gemma3:1b", "ollama", "gemma3-1b"),
+        ("unsloth/gemma-3-1b-it", "vllm", "gemma3-1b"),
         ("ggml-org/gemma-3-1b-it-GGUF", "llama_cpp", "gemma3-1b"),
         ("/models/gemma-3-1b-it-Q4_K_M.gguf", "llama_cpp", "gemma3-1b"),
         ("C:\\models\\Qwen3-8B-Q4_K_M.gguf", "llama_cpp", "qwen3-8b"),

@@ -78,7 +78,7 @@ CATALOG: tuple[CatalogModel, ...] = (
         {
             "ollama": Reference("gemma3:1b", "Q4_K_M", verified=True),
             "llama_cpp": _q4("ggml-org/gemma-3-1b-it-GGUF", "gemma-3-1b-it", verified=True),
-            "vllm": _hf("google/gemma-3-1b-it", note="gated repository: accept the licence and set HF_TOKEN"),
+            "vllm": _hf("unsloth/gemma-3-1b-it", note="public mirror; Gemma licence applies"),
         },
     ),
     CatalogModel(

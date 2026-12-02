@@ -118,6 +118,7 @@ def _run(
     log: LogFn | None = None,
     timeout: float = DEFAULT_TIMEOUT_SECONDS,
     check: bool = True,
+    process_env: dict[str, str] | None = None,
 ) -> subprocess.CompletedProcess[str]:
     """docker-Aufruf mit einheitlicher Protokollierung und Fehlerbehandlung."""
     log = log or _noop
@@ -134,6 +135,7 @@ def _run(
             errors="replace",
             timeout=timeout,
             check=False,
+            env=process_env,
         )
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError(
@@ -278,6 +280,7 @@ def run_container(
     network: str | None = None,
     log: LogFn | None = None,
     extra_args: list[str] | None = None,
+    forward_env: dict[str, str] | None = None,
 ) -> str:
     """Startet einen Container im Hintergrund und liefert seine Container-ID.
 
@@ -297,6 +300,9 @@ def run_container(
 
     for key, value in (env or {}).items():
         cmd.extend(["-e", f"{key}={value}"])
+    # Pass credentials by variable name; their values stay out of argv/logs.
+    for key in forward_env or {}:
+        cmd.extend(["-e", key])
     for host_port, container_port in (port_map or {}).items():
         cmd.extend(["-p", f"{host_port}:{container_port}"])
     for source, target in (volumes or {}).items():
@@ -309,7 +315,8 @@ def run_container(
     cmd.append(image)
     cmd.extend(str(x) for x in args)
 
-    proc = _run(cmd, log=log, timeout=DEFAULT_TIMEOUT_SECONDS)
+    process_env = {**os.environ, **forward_env} if forward_env else None
+    proc = _run(cmd, log=log, timeout=DEFAULT_TIMEOUT_SECONDS, process_env=process_env)
     output_lines = (proc.stdout or "").strip().splitlines()
     container_id = output_lines[-1] if output_lines else name
     log(_("Container {name} gestartet ({id}).").format(name=name, id=container_id[:12]))

@@ -218,6 +218,46 @@ def test_generation_kind_forces_exact_token_count(mock_server, tmp_path: Path):
 
 
 @pytest.mark.usefixtures("mock_server")
+@pytest.mark.parametrize("report_output", [True, False])
+@pytest.mark.parametrize("counts,verified", [
+    ([(5576, 128), (5577, 128)], False),
+    ([(8704, 128), (8705, 128)], True),
+    ([(8704, 128), (8704, 127)], False),
+    ([(8704, 128), (None, 128)], False),
+    ([(8704, 128), (8704, None)], False),
+    ([(8704, 128), (0, 0)], False),
+])
+def test_context_verification_requires_server_counts_for_every_repetition(
+    tmp_path, monkeypatch, counts, verified, report_output,
+):
+    from llmbench.context_capability import build_context_capability
+
+    pending = iter(counts)
+
+    async def measure(*_args, **_kwargs):
+        prompt, output = next(pending)
+        return {
+            "ok": prompt != 0, "error": "failed" if prompt == 0 else None,
+            "duration_seconds": 1.0, "ttft_seconds": 0.1,
+            "prompt_tokens": prompt, "output_tokens": output,
+            "usage": {"completion_tokens": output} if report_output else {}, "server_timings": None,
+        }
+
+    monkeypatch.setattr("llmbench.http_bench._measure", measure)
+    result = run_http_bench(
+        "http://testserver", {}, _bench_cfg(repetitions=2, context_depths=[8192]),
+        {}, "long_context", tmp_path, backend_name="vllm",
+    )
+    row = result["rows"][0]
+    verified = verified and report_output
+    assert row["context_verified"] is verified
+    assert row["actual_prompt_tokens_min"] == min(p for p, _ in counts if p)
+    capability = build_context_capability(result)
+    assert capability["maximum_verified_context"] == (8192 if verified else None)
+    assert bool(result.get("partial_errors")) is not verified
+
+
+@pytest.mark.usefixtures("mock_server")
 def test_long_context_row_names_match_llama_bench_convention(tmp_path: Path):
     result = run_http_bench(
         "http://testserver", {}, _bench_cfg(), {"name": "vLLM"}, "long_context", tmp_path

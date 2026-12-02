@@ -212,3 +212,16 @@ def test_bootstrap_keeps_runtime_model_references(tmp_path: Path):
     saved = yaml.safe_load((root / "benchmark.yaml").read_text(encoding="utf-8"))
     assert saved["models"][0]["path"] == "gemma3:1b"
     assert not any("gemma3" in w and "fehlt" in w for w in result["warnings"])
+
+
+def test_bootstrap_does_not_add_unselected_gguf_to_vllm(tmp_path: Path):
+    _make_project(tmp_path)
+    (tmp_path / "models" / "unselected.gguf").write_bytes(b"GGUF")
+    config = tmp_path / "benchmark.yaml"
+    config.write_text(yaml.safe_dump({"tools": {"backend": "vllm"}, "models": [
+        {"name": "Selected", "path": "org/model", "profiles": [{"name": "GPU", "gpu_layers": -1}]},
+    ]}), encoding="utf-8")
+    result = bootstrap_config(config, tmp_path, tmp_path / "tools/llama.cpp", tmp_path / "models")
+    saved = yaml.safe_load(config.read_text(encoding="utf-8"))
+    assert [model["path"] for model in saved["models"]] == ["org/model"]
+    assert result["models_added"] == 0

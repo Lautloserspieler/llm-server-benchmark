@@ -4,6 +4,22 @@
 
 ## Unreleased
 
+### Modelle waehrend des Setups herunterladen
+
+- Gemma 3 1B verwendet fuer vLLM/TGI jetzt das oeffentlich erreichbare BF16-Repository `unsloth/gemma-3-1b-it` ohne Hugging-Face-Zugangsfreigabe; die Gemma-Lizenz gilt weiterhin.
+- `select-models --prepare` laedt jetzt auch die ausgewaehlten vLLM-Modelle direkt in den persistenten Runtime-Cache, mit sichtbarem Fortschritt und Bereinigung des separaten Download-Containers. Fehlgeschlagene Downloads verhindern eine falsche Erfolgsmeldung; bereits geladene Dateien bleiben fuer Wiederholungen erhalten.
+- Vorhandene Hugging-Face-Anmeldungen werden fuer Download und vLLM-Start uebernommen, ohne Tokens in Konfiguration oder Kommandozeilen zu schreiben. Geschuetzte Modelle benoetigen weiterhin die Freigabe ihrer Lizenz durch den Nutzer.
+- Bootstrap ergaenzt bei Container-Backends keine ungewählten GGUF-Dateien mehr; die explizite Modellauswahl bleibt erhalten.
+
+### Lokale Stabilisierung fuer 1.7.0 (#121–#124)
+
+- HTTP-Kontexttests bestaetigen eine Tiefe nur mit ausreichenden, vom Server gemeldeten Ein- und Ausgabetoken in jeder Wiederholung. Fehlende Tokenzaehler, gescheiterte Wiederholungen und zu kurze Prompts bleiben als nicht verifiziert sichtbar; alte HTTP-Zeilen ohne Nachweis gelten nicht mehr als Kontextbestaetigung. Zeilen speichern die kleinsten beobachteten Tokenzahlen.
+- Ollama und vLLM raeumen eigene Container auch bei Ctrl+C waehrend des Profilstarts bzw. bei Fehlern vor Rueckgabe eines Endpoint-Handles auf. Fehlgeschlagener Logabruf verhindert die Bereinigung nicht; Profilstartfehler behalten ihre stabile Kategorie.
+- Der OOM-Stresstest akzeptiert explizite 1024-Token-Stufen, misst die gesamte Startphase einschliesslich Modellvorbereitung und behaelt den groessten tatsaechlich verarbeiteten Kontext. Die automatische Kontextstaffel bleibt unveraendert.
+- Der Windows-Installer-Test fuer fehlende NVIDIA-Hardware isoliert auch `nvidia-smi`, damit ein realer Treiber auf dem Testrechner das simulierte Szenario nicht umgeht. Neue Regressionstests und lokale Nachweise stehen in `docs/validation/2026-11-29-local.md`; offene Hardware-/Soak-Abnahmen bleiben ausdruecklich getrennt.
+- Wiederholte Smoke-Zyklen behalten eigene Serverlogs. Die Portwahl erkennt auch erreichbare Docker-Desktop-/WSL-Weiterleitungen, die eine native Bind-Pruefung allein uebersehen kann. Die Dokumentationspruefung ignoriert generierte Laufzeitumgebungen und Nachweisordner.
+- Shellskripte werden auch unter Windows mit LF ausgecheckt, damit sie in Linux/Docker ausfuehrbar bleiben. Ein abgebrochener asynchroner OOM-Serverstart wartet auf seinen Hintergrund-Thread und bereinigt auch spaet erzeugte Handles bzw. fehlgeschlagene Modellvorbereitungen.
+
 ### CI-Wartung und manuelle Releases
 
 - Dependabot buendelt Minor-/Patch-Updates. Watcher bieten gezielte Backend-Auswahl und erneute Vorschlaege nach geschlossenen PRs. Action-Pins und Token-Schreibweise sind vereinheitlicht.

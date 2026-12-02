@@ -177,7 +177,15 @@ def test_docker_setup_declined_install_fails_cleanly(tmp_path):
     ("stub", "expected"),
     [
         # Keine NVIDIA-Karte: gar nicht erst WSL/Docker installieren.
-        ("function Get-CimInstance { @() }\n", "No NVIDIA graphics card found"),
+        (
+            # Hide nvidia-smi discovery too: a real driver on the test host
+            # otherwise bypasses Get-CimInstance and reaches WSL setup.
+            "function Get-CimInstance { @() }\n"
+            "function Get-Command { param($Name)\n"
+            " if ($Name -eq 'nvidia-smi') { return $null }\n"
+            " Microsoft.PowerShell.Core\\Get-Command @PSBoundParameters\n}\n",
+            "No NVIDIA graphics card found",
+        ),
         # Karte da, Treiber zu alt: Hinweis mit benoetigter Version.
         ("function nvidia-smi { '552.12' }\n", "552.12 is too old"),
     ],

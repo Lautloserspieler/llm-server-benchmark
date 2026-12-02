@@ -33,7 +33,9 @@ def _context_levels(cfg: dict) -> list[int]:
     stress_cfg = cfg.get("stress", {}) or {}
     configured = stress_cfg.get("oom_contexts")
     if configured:
-        levels = [int(value) for value in configured if int(value) >= 2048]
+        # Explicit 1024-token stages are required for Ollama qualification.
+        # Keep the historical automatic sweep unchanged below.
+        levels = [int(value) for value in configured if int(value) >= 1024]
         if levels == LEGACY_OOM_CONTEXTS:
             levels = list(DEFAULT_OOM_CONTEXTS)
     else:
@@ -58,6 +60,25 @@ def _cleanup_failed_start(backend: Any, name: str, proc: Any) -> None:
         return
     with contextlib.suppress(Exception):
         backend.stop_server(proc)
+
+
+async def _start_server(backend: Any, name: str, *args: Any) -> tuple[Any, str]:
+    # Cancelling to_thread does not stop its worker. Keep its result alive so
+    # a handle returned after cancellation can still be cleaned up.
+    startup = asyncio.create_task(asyncio.to_thread(backend.start_server, *args))
+    try:
+        return await asyncio.shield(startup)
+    except asyncio.CancelledError:
+        # Stop an already created container, including while model import or
+        # readiness is still blocking the worker. Then handle late creation.
+        _cleanup_failed_start(backend, name, None)
+        try:
+            proc, _command = await startup
+        except Exception:
+            _cleanup_failed_start(backend, name, None)
+        else:
+            _cleanup_failed_start(backend, name, proc)
+        raise
 
 
 async def run_oom_stress(
@@ -128,21 +149,25 @@ async def run_oom_stress(
             # In einem Worker-Thread: Container-Backends (Ollama) warten in
             # start_server synchron auf ihre API und duerfen dabei nicht in
             # der laufenden Event-Loop haengen.
-            proc, command = await asyncio.to_thread(
-                backend.start_server,
+            proc, command = await _start_server(
+                backend,
+                name,
                 model_path,
                 profile,
                 endpoint_cfg,
                 cfg["benchmark"],
                 out_dir / f"{name}-server_{level}.log",
             )
-            cold_start = await asyncio.to_thread(
+            await asyncio.to_thread(
                 backend.wait_health,
                 base_url,
                 float(endpoint_cfg.get("startup_timeout_seconds", 300)),
                 auth_headers(endpoint_cfg),
                 proc,
             )
+            # Ollama already waits for its API and prepares the model inside
+            # start_server. Timing only wait_health loses that entire phase.
+            cold_start = time.perf_counter() - stage_started
         except Exception as exc:
             result = {
                 "context_target": level,
@@ -160,6 +185,11 @@ async def run_oom_stress(
             )
             _cleanup_failed_start(backend, name, proc)
             break
+        except BaseException:
+            # Also clean up a handle when cancellation happens during the
+            # subsequent health wait instead of during start_server.
+            _cleanup_failed_start(backend, name, proc)
+            raise
 
         try:
             try:
@@ -186,11 +216,11 @@ async def run_oom_stress(
             if probe["ok"]:
                 measured = probe.get("actual_prompt_tokens")
                 if measured:
-                    max_stable = int(measured)
+                    max_stable = max(max_stable, int(measured))
                 elif name == "llama_cpp":
                     # Legacy text path: llama.cpp's /tokenize may fail; keep the
                     # historical fallback to the target level there.
-                    max_stable = level
+                    max_stable = max(max_stable, level)
                 else:
                     # HTTP backends: only a measured token count counts as verified.
                     unverified_ok = True

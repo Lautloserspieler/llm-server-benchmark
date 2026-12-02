@@ -302,8 +302,15 @@ def _local_url(base_url: str) -> str:
 
 
 def _free_port(base_url: str) -> bool:
-    # Binding detects listeners on wildcard interfaces as well as loopback.
     parsed = urlparse(base_url)
+    # Docker Desktop/WSL forwarding can accept connections on Windows even
+    # when an exclusive native bind succeeds. Check both before selecting it.
+    try:
+        with socket.create_connection((parsed.hostname, parsed.port), timeout=0.25):
+            return False
+    except OSError:
+        pass
+    # Binding also detects native listeners on wildcard interfaces.
     try:
         addresses = socket.getaddrinfo(parsed.hostname, parsed.port, type=socket.SOCK_STREAM)
         for family, socktype, proto, _canon, address in addresses:
@@ -601,7 +608,11 @@ def main(argv: list[str] | None = None) -> int:
                 stop = False
                 for cycle in range(1, args.cycles + 1):
                     progress.begin(name if args.cycles == 1 else f"{name} ({cycle}/{args.cycles})")
-                    row = run_one(cfg, name, out, on_progress=progress.phase, on_message=progress.message)
+                    # Keep every cycle's server logs: reusing out/name.log
+                    # loses the evidence for all earlier successful cycles.
+                    cycle_out = out if args.cycles == 1 else out / name / f"cycle-{cycle:02d}"
+                    cycle_out.mkdir(parents=True, exist_ok=True)
+                    row = run_one(cfg, name, cycle_out, on_progress=progress.phase, on_message=progress.message)
                     row["cycle"] = cycle
                     rows.append(row)
                     _write_report(report, rows)

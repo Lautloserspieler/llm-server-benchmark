@@ -400,7 +400,8 @@ def bootstrap_config(
         elif shard_info(p) and not shard_set_complete(p):
             warnings.append(f"Konfiguriertes Shard-Modell '{model.get('name')}' ist unvollstaendig: {p}")
 
-    for first in _incomplete_shard_sets(root, models_dir_path, allow_system_search):
+    discover_gguf = (cfg.get("tools") or {}).get("backend", "llama_cpp") == "llama_cpp"
+    for first in _incomplete_shard_sets(root, models_dir_path, allow_system_search) if discover_gguf else []:
         info = shard_info(first)
         expected = info[2] if info else "?"
         found = len(model_shards(first))
@@ -409,7 +410,7 @@ def bootstrap_config(
             f"({found}/{expected} Dateien vorhanden)."
         )
 
-    discovered = discover_models(root, models_dir_path, allow_system_search)
+    discovered = discover_models(root, models_dir_path, allow_system_search) if discover_gguf else []
     added = 0
     for model_file in discovered:
         key = str(model_file.resolve()).lower()

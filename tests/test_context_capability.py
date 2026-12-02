@@ -159,3 +159,17 @@ def test_failed_boundary_overrides_a_partial_row_but_not_a_passed_one():
 def test_requested_depths_are_deduplicated_sorted_and_validated():
     capability = _cap([], requested_context_depths=[8192, "2048", 8192, -1, None, True, "bad"])
     assert capability["requested_context_depths"] == [2048, 8192]
+
+
+def test_legacy_http_rows_without_token_evidence_are_not_verified():
+    capability = _cap([{
+        "backend": "vllm", "n_depth": 8192, "n_prompt": 512,
+        "n_gen": 128, "avg_ts": 6995.9,
+    }])
+    assert capability["maximum_verified_context"] is None
+    assert capability["curve"][0]["result"] == "partial"
+
+
+def test_row_without_a_measurement_cannot_verify_context():
+    capability = _cap([{"n_depth": 8192, "n_prompt": 512, "n_gen": 128}])
+    assert capability["maximum_verified_context"] is None

@@ -39,6 +39,7 @@ BILINGUAL_SINGLE_FILES = {
     "wiki/_Footer.md",
     "wiki/_Sidebar.md",
     "docs/validation/2026-10-23-gpu.md",
+    "docs/validation/2026-11-29-local.md",
     "docs/validation/v1.7.0-qualification.md",
 }
 
@@ -92,7 +93,12 @@ def test_every_markdown_file_is_covered_by_bilingual_policy() -> None:
     markdown_files = {
         path.relative_to(ROOT).as_posix()
         for path in ROOT.rglob("*.md")
-        if not {
+        # Runtime environments, downloaded tools and generated evidence are
+        # not project documentation, even when they contain upstream READMEs.
+        if path.relative_to(ROOT).parts[0] not in {
+            ".runtime", ".cache", "tools", "results", "comparison", "_to_delete", "build", "dist",
+        }
+        and not {
             ".git", ".venv", "venv", ".pytest_cache",
             ".mypy_cache", ".ruff_cache", ".tox", ".nox"
         }.intersection(path.relative_to(ROOT).parts)

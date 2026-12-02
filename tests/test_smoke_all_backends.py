@@ -695,6 +695,49 @@ def test_cycles_repeat_each_backend_and_number_the_rows(tmp_path, monkeypatch):
     assert [row["cycle"] for row in rows] == [1, 2, 3, 1, 2, 3]
 
 
+@pytest.mark.parametrize("cycles", [1, 3])
+def test_cycle_server_logs_are_preserved_independently(tmp_path, monkeypatch, cycles):
+    script = _script()
+    calls = []
+    monkeypatch.setattr(script, "load_config", lambda _path: {"endpoint": {}})
+
+    def run(_cfg, name, out, **_kwargs):
+        calls.append(name)
+        log = out / f"{name}.log"
+        log.write_text(f"{name} invocation {len(calls)}", encoding="utf-8")
+        return {"backend": name, "status": "passed", "detail": "t", "phase": "done", "seconds": 0.1,
+                "log": str(log)}
+
+    monkeypatch.setattr(script, "run_one", run)
+    assert script.main(["--output", str(tmp_path), "--backends", "ollama", "vllm",
+                        "--cycles", str(cycles), "--no-progress"]) == 0
+    rows = json.loads((tmp_path / "report.json").read_text())
+    assert len({row["log"] for row in rows}) == 2 * cycles
+    for index, row in enumerate(rows, start=1):
+        assert Path(row["log"]).read_text(encoding="utf-8") == f"{row['backend']} invocation {index}"
+    if cycles == 1:
+        assert (tmp_path / "ollama.log").is_file()
+
+
+def test_port_probe_rejects_a_reachable_forwarder_before_native_bind(monkeypatch):
+    from contextlib import nullcontext
+
+    script = _script()
+    connected = []
+
+    def connect(address, **_kwargs):
+        connected.append(address)
+        return nullcontext()
+
+    def unexpected_bind_probe(*_args, **_kwargs):
+        pytest.fail("A reachable Docker/WSL forwarder already owns this port")
+
+    monkeypatch.setattr(script.socket, "create_connection", connect)
+    monkeypatch.setattr(script.socket, "getaddrinfo", unexpected_bind_probe)
+    assert script._free_port("http://127.0.0.1:8080") is False
+    assert connected == [("127.0.0.1", 8080)]
+
+
 def test_cycles_stop_a_backend_at_its_first_failure_but_continue_with_the_next(tmp_path, monkeypatch):
     script = _script()
     calls: list[str] = []

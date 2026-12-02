@@ -407,5 +407,13 @@
   "Dieselben Modelle gibt es auf allen Backends, damit Ergebnisse vergleichbar bleiben.": "The same models are offered on every backend so results stay comparable.",
   "(ungeprueft)": "(unverified)",
   "{count} Modelle": "{count} models",
-  "Auf diesem Backend noch nicht zugeordnet: {names}": "Not yet mapped on this backend: {names}"
+  "Auf diesem Backend noch nicht zugeordnet: {names}": "Not yet mapped on this backend: {names}",
+  "vLLM-Container wurde nicht bereit: {exc}": "vLLM container did not become ready: {exc}",
+  "Download bei der Einrichtung; Wiederverwendung im Benchmark": "Download during setup; reuse in the benchmark",
+  "Ausgewaehlte Hugging-Face-Modelle werden jetzt heruntergeladen.": "Selected Hugging Face models will now be downloaded.",
+  "Hugging-Face-Modell {index}/{total} herunterladen: {model}": "Downloading Hugging Face model {index}/{total}: {model}",
+  "Modell-Download fehlgeschlagen: {model}": "Model download failed: {model}",
+  "Hugging-Face-Modell im Backend-Cache bereit: {model}": "Hugging Face model ready in the backend cache: {model}",
+  "Download fehlgeschlagen fuer: {models}. Pruefe Speicherplatz, Netzwerk und Repository-Zugriff. Bei geschuetzten Modellen zuerst die Lizenz auf Hugging Face akzeptieren und HF_TOKEN setzen oder 'hf auth login' ausfuehren.": "Download failed for: {models}. Check disk space, network and repository access. For gated models, first accept the licence on Hugging Face and set HF_TOKEN or run 'hf auth login'.",
+  "{test}: Kontext nicht verifiziert - benoetigt mindestens {input_tokens} Eingabe- und {output_tokens} Ausgabetokens in jeder Wiederholung; Server-Tokenzahlen fehlen oder sind kleiner.": "{test}: Context unverified - requires at least {input_tokens} input and {output_tokens} output tokens in every repetition; server token counts are missing or smaller."
 }

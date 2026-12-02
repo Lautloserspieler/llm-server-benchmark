@@ -552,7 +552,7 @@ A vLLM profile can then define options such as tensor parallelism and GPU memory
 
 | Class | Model | Ollama | llama.cpp (GGUF) | vLLM / TGI (Hugging Face) |
 | --- | --- | --- | --- | --- |
-| small | Gemma 3 1B | `gemma3:1b` · Q4_K_M | `ggml-org/gemma-3-1b-it-GGUF` · Q4_K_M | `google/gemma-3-1b-it` · bf16 |
+| small | Gemma 3 1B | `gemma3:1b` · Q4_K_M | `ggml-org/gemma-3-1b-it-GGUF` · Q4_K_M | `unsloth/gemma-3-1b-it` · bf16 |
 | small | Granite 4.2 3B | `granite4.2:3b` · Q4_K_M | `ibm-granite/granite-4.2-3b-GGUF` · Q4_K_M | `ibm-granite/granite-4.2-3b` · bf16 |
 | small | Qwen3 8B | `qwen3:8b` · Q4_K_M | `Qwen/Qwen3-8B-GGUF` · Q4_K_M | `Qwen/Qwen3-8B` · bf16 |
 | mid | DeepSeek-R1 14B | `deepseek-r1:14b` · Q4_K_M | `bartowski/DeepSeek-R1-Distill-Qwen-14B-GGUF` · Q4_K_M | `deepseek-ai/DeepSeek-R1-Distill-Qwen-14B` · bf16 |
@@ -568,6 +568,16 @@ The model keeps the **same display name on every backend**, so `llmbench compare
 The Hugging Face repositories and GGUF file names were checked against the Hub (2026-11-04). A reference that is not checked is marked "(unverified)" in the menus. Re-check everything with `python scripts/verify_model_catalog.py` (needs network access).
 
 Normal users choose models in the terminal UI during `setup.bat` / `setup.sh`. **A / All standard models** selects everything except Extreme. Extreme must be selected explicitly, so a very large download is never started accidentally.
+
+Setup downloads the selected llama.cpp, Ollama and vLLM models immediately.
+vLLM uses the same persistent Hugging Face cache as the later benchmark, reusing
+existing files and resuming interrupted downloads. Gemma 3 1B uses the public
+`unsloth/gemma-3-1b-it` repository without an access approval; the Gemma licence still applies.
+For custom gated models, the Hugging Face account must first obtain access.
+An existing login (`hf auth login`) or `HF_TOKEN` is reused for downloading and
+starting vLLM; the token is not written to `benchmark.yaml`. Failed downloads
+make setup fail instead of reporting success. Bootstrap no longer adds unselected
+GGUF files when starting container backends.
 
 The underlying `llmbench download --suite ...` CLI remains available for automation
 and advanced/manual use, but it is not the normal setup path.

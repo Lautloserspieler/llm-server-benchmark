@@ -72,7 +72,7 @@ def _existing_remote_refs(cfg: dict[str, Any], backend: str) -> list[str]:
         p = Path(value)
         if p.exists() or p.is_absolute() or value.startswith((".", "~")):
             continue
-        if backend in {"vllm", "tgi"} and "/" not in value:
+        if backend == "vllm" and "/" not in value:
             continue
         if value not in refs:
             refs.append(value)
@@ -92,8 +92,6 @@ def _default_profiles(backend: str) -> list[dict[str, Any]]:
         ]
     if backend == "vllm":
         return [{"name": "vLLM-1GPU", "gpu_layers": -1, "tensor_parallel_size": 1, "gpu_memory_utilization": 0.90}]
-    if backend == "tgi":
-        return [{"name": "TGI-1GPU", "gpu_layers": -1, "tensor_parallel_size": 1}]
     raise ValueError(f"Unsupported backend: {backend}")
 
 
@@ -370,7 +368,7 @@ def select_models_for_backend(
                 references.append(str(model_path))
         _write_runtime_models(config, backend, references)
         return references
-    if backend not in {"ollama", "vllm", "tgi"}:
+    if backend not in {"ollama", "vllm"}:
         raise ValueError(_("Unbekanntes Backend: {backend}").format(backend=backend))
 
     selected = _prompt_runtime_models(backend, config, models)

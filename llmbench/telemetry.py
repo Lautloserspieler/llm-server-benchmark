@@ -3,7 +3,8 @@ from __future__ import annotations
 import abc
 import contextlib
 import json
-from dataclasses import dataclass
+import math
+from dataclasses import dataclass, replace
 from typing import Any
 
 from .utils import command_exists, run_capture
@@ -20,6 +21,17 @@ class GpuSample:
     temperature_c: float | None
     power_w: float | None
     compute_pids: list[int]
+
+
+def _finite_number(raw: Any) -> float | None:
+    """Invalid sensor values are unavailable, never NaN/Inf or boolean numbers."""
+    if raw is None or isinstance(raw, bool):
+        return None
+    try:
+        value = float(raw)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return value if math.isfinite(value) and value >= 0 else None
 
 
 def _empty_sample(index: int) -> GpuSample:
@@ -51,6 +63,10 @@ class TelemetryProvider(abc.ABC):
     def sample_gpus(self) -> list[GpuSample]:
         """Sample current GPU metrics."""
         ...
+
+    def device_indices(self) -> list[int]:
+        """Known vendor-local IDs, without taking another hardware sample."""
+        return []
 
     @abc.abstractmethod
     def shutdown(self) -> None:
@@ -96,44 +112,37 @@ class NvidiaProvider(TelemetryProvider):
             self.initialized = False
             return False
 
+    def device_indices(self) -> list[int]:
+        return list(range(len(self._handles)))
+
     def sample_gpus(self) -> list[GpuSample]:
         if not self._nvml:
             return []
 
         out = []
-        for idx, h in enumerate(self._handles):
-            try:
-                mem = self._nvml.nvmlDeviceGetMemoryInfo(h)
-                util = self._nvml.nvmlDeviceGetUtilizationRates(h)
-                temp = self._nvml.nvmlDeviceGetTemperature(h, self._nvml.NVML_TEMPERATURE_GPU)
-
-                power_w = None
-                with contextlib.suppress(Exception):
-                    power_w = self._nvml.nvmlDeviceGetPowerUsage(h) / 1000.0
-
-                pids: list[int] = []
-                with contextlib.suppress(Exception):
-                    pids = [
-                        int(p.pid)
-                        for p in self._nvml.nvmlDeviceGetComputeRunningProcesses(h)
-                    ]
-
-                out.append(
-                    GpuSample(
-                        index=idx,
-                        util_gpu_percent=float(util.gpu),
-                        util_memory_percent=float(util.memory),
-                        memory_used_bytes=int(mem.used),
-                        memory_total_bytes=int(mem.total),
-                        temperature_c=float(temp),
-                        power_w=power_w,
-                        compute_pids=pids,
-                    )
+        for idx, handle in enumerate(self._handles):
+            sample = _empty_sample(idx)
+            # NVML exposes independent sensors. One unavailable sensor must not
+            # erase valid memory, utilization, power or temperature readings.
+            with contextlib.suppress(Exception):
+                memory = self._nvml.nvmlDeviceGetMemoryInfo(handle)
+                used, total = _finite_number(memory.used), _finite_number(memory.total)
+                sample.memory_used_bytes = int(used) if used is not None else None
+                sample.memory_total_bytes = int(total) if total is not None else None
+            with contextlib.suppress(Exception):
+                util = self._nvml.nvmlDeviceGetUtilizationRates(handle)
+                sample.util_gpu_percent = _finite_number(util.gpu)
+                sample.util_memory_percent = _finite_number(util.memory)
+            with contextlib.suppress(Exception):
+                sample.temperature_c = _finite_number(
+                    self._nvml.nvmlDeviceGetTemperature(handle, self._nvml.NVML_TEMPERATURE_GPU)
                 )
-            except Exception:
-                # Keep the slot: monitor.py and CompositeProvider index
-                # positionally, so skipping a device would shift the others.
-                out.append(_empty_sample(idx))
+            with contextlib.suppress(Exception):
+                power = _finite_number(self._nvml.nvmlDeviceGetPowerUsage(handle))
+                sample.power_w = power / 1000.0 if power is not None else None
+            with contextlib.suppress(Exception):
+                sample.compute_pids = [int(proc.pid) for proc in self._nvml.nvmlDeviceGetComputeRunningProcesses(handle)]
+            out.append(sample)
         return out
 
     def shutdown(self) -> None:
@@ -188,8 +197,10 @@ class AmdProvider(TelemetryProvider):
 
     def __init__(self) -> None:
         super().__init__()
+        self._devices: list[int] = []
 
     def initialize(self) -> bool:
+        self._devices = []
         if not command_exists("rocm-smi"):
             self.initialized = False
             return False
@@ -200,12 +211,23 @@ class AmdProvider(TelemetryProvider):
             if cp.returncode != 0:
                 self.initialized = False
                 return False
-            json.loads(cp.stdout)
-            self.initialized = True
-            return True
+            data = json.loads(cp.stdout)
+            self._devices = self._card_indices(data)
+            self.initialized = bool(self._devices)
+            return self.initialized
         except Exception:
             self.initialized = False
             return False
+
+    @staticmethod
+    def _card_indices(data: Any) -> list[int]:
+        if not isinstance(data, dict):
+            return []
+        return sorted(int(key[4:]) for key, info in data.items()
+                      if key.startswith("card") and key[4:].isascii() and key[4:].isdigit() and isinstance(info, dict))
+
+    def device_indices(self) -> list[int]:
+        return list(self._devices)
 
     @staticmethod
     def _first_value(info: dict[str, Any], keys: tuple[str, ...]) -> Any:
@@ -219,10 +241,7 @@ class AmdProvider(TelemetryProvider):
         raw = cls._first_value(info, keys)
         if raw is None:
             return None
-        try:
-            return float(raw)
-        except (TypeError, ValueError):
-            return None
+        return _finite_number(raw)
 
     @classmethod
     def _memory_bytes(
@@ -234,7 +253,8 @@ class AmdProvider(TelemetryProvider):
         # Fallback: some rocm-smi builds report VRAM in MB instead of bytes.
         raw_mb = cls._first_float(info, mb_keys)
         if raw_mb is not None:
-            return int(raw_mb * 1024 * 1024)
+            scaled = _finite_number(raw_mb * 1024 * 1024)
+            return int(scaled) if scaled is not None else None
         return None
 
     def sample_gpus(self) -> list[GpuSample]:
@@ -247,21 +267,24 @@ class AmdProvider(TelemetryProvider):
                 timeout=10,
             )
             if cp.returncode != 0:
-                return []
+                return [_empty_sample(index) for index in self._devices]
             data = json.loads(cp.stdout)
         except Exception:
-            return []
+            return [_empty_sample(index) for index in self._devices]
 
         if not isinstance(data, dict):
-            return []
+            return [_empty_sample(index) for index in self._devices]
 
         out: list[GpuSample] = []
-        for card_id, info in data.items():
-            if not isinstance(info, dict) or not card_id.startswith("card"):
-                continue
-            try:
-                index = int(card_id.removeprefix("card"))
-            except ValueError:
+        # Keep the discovered roster through reordered, incomplete or failed
+        # rounds. New devices append instead of moving an existing device.
+        for index in self._card_indices(data):
+            if index not in self._devices:
+                self._devices.append(index)
+        for index in self._devices:
+            info = data.get(f"card{index}")
+            if not isinstance(info, dict):
+                out.append(_empty_sample(index))
                 continue
 
             # Unavailable sensors stay None; a missing value is never invented as 0.
@@ -298,6 +321,7 @@ class AmdProvider(TelemetryProvider):
         # No persistent handle to release - each sample is its own
         # subprocess call.
         self.initialized = False
+        self._devices = []
 
 
 class IntelProvider(TelemetryProvider):
@@ -331,12 +355,7 @@ class IntelProvider(TelemetryProvider):
 
     @staticmethod
     def _to_float(raw: Any) -> float | None:
-        if raw is None or isinstance(raw, bool):
-            return None
-        try:
-            return float(raw)
-        except (TypeError, ValueError):
-            return None
+        return _finite_number(raw)
 
     def initialize(self) -> bool:
         self._devices = []
@@ -356,6 +375,8 @@ class IntelProvider(TelemetryProvider):
                 try:
                     dev_id = int(dev["device_id"])
                 except (KeyError, TypeError, ValueError):
+                    continue
+                if dev_id < 0 or dev_id in self._devices:
                     continue
                 self._devices.append(dev_id)
                 total = None
@@ -393,13 +414,18 @@ class IntelProvider(TelemetryProvider):
             return _empty_sample(dev_id)
         if not isinstance(data, dict):
             return _empty_sample(dev_id)
+        if "device_id" in data and str(data["device_id"]) != str(dev_id):
+            return _empty_sample(dev_id)
+        if not isinstance(data.get("device_level", []), list):
+            return _empty_sample(dev_id)
         metrics: dict[str, Any] = {}
         for entry in data.get("device_level") or []:
             if isinstance(entry, dict) and "metrics_type" in entry:
                 metrics[str(entry["metrics_type"])] = entry.get("value")
 
         used_mib = self._metric(metrics, self._MEM_USED_TYPES)
-        used = int(used_mib * 1024 * 1024) if used_mib is not None else None
+        scaled = _finite_number(used_mib * 1024 * 1024) if used_mib is not None else None
+        used = int(scaled) if scaled is not None else None
         return GpuSample(
             index=dev_id,
             util_gpu_percent=self._metric(metrics, self._UTIL_TYPES),
@@ -410,6 +436,9 @@ class IntelProvider(TelemetryProvider):
             power_w=self._metric(metrics, self._POWER_TYPES),
             compute_pids=[],
         )
+
+    def device_indices(self) -> list[int]:
+        return list(self._devices)
 
     def sample_gpus(self) -> list[GpuSample]:
         if not self.initialized:
@@ -441,7 +470,7 @@ class CompositeProvider(TelemetryProvider):
 
     sample_gpus() concatenates each sub-provider's samples in a fixed,
     deterministic order (NVIDIA, AMD, then Intel - see get_telemetry_provider)
-    and reassigns `index` sequentially across the combined list, since
+    and assigns stable global slots by vendor-local device ID, since
     monitor.py aggregates per-GPU stats by indexing into `s["gpus"][idx]` and
     assumes a stable ordering across samples.
     """
@@ -452,11 +481,11 @@ class CompositeProvider(TelemetryProvider):
         super().__init__()
         self._providers = providers
         self.initialized = bool(providers)
-        # Highest device count each sub-provider has reported so far. If a
-        # provider later returns fewer devices (CLI crash, one GPU dropping
-        # off the bus), the missing slots are padded with all-None samples so
-        # the devices of the following providers keep their position.
-        self._known_counts: list[int] = [0] * len(providers)
+        # Stable global slots keyed by provider and vendor-local device ID.
+        # Seed from discovery so a failure in the first round cannot shift the
+        # devices of another vendor when the failed provider recovers.
+        self._device_keys = [(slot, index) for slot, provider in enumerate(providers)
+                             for index in provider.device_indices()]
 
     def initialize(self) -> bool:
         # Sub-providers are expected to already be initialized by the
@@ -465,22 +494,21 @@ class CompositeProvider(TelemetryProvider):
         return self.initialized
 
     def sample_gpus(self) -> list[GpuSample]:
-        out: list[GpuSample] = []
-        next_index = 0
+        observed: dict[tuple[int, int], GpuSample] = {}
         for slot, provider in enumerate(self._providers):
             try:
                 samples = provider.sample_gpus()
             except Exception:
                 samples = []
-            self._known_counts[slot] = max(self._known_counts[slot], len(samples))
             for sample in samples:
-                sample.index = next_index
-                out.append(sample)
-                next_index += 1
-            for _missing in range(self._known_counts[slot] - len(samples)):
-                out.append(_empty_sample(next_index))
-                next_index += 1
-        return out
+                key = (slot, sample.index)
+                if key not in self._device_keys:
+                    self._device_keys.append(key)
+                observed[key] = sample
+        # Copy samples: changing an input index would corrupt provider-local IDs
+        # if a provider returns the same objects again on the next round.
+        return [replace(observed[key], index=index) if key in observed else _empty_sample(index)
+                for index, key in enumerate(self._device_keys)]
 
     def shutdown(self) -> None:
         for provider in self._providers:

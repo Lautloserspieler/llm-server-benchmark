@@ -586,6 +586,7 @@ class ModelExport(ClosedModel):
 
 
 class Backend(ClosedModel):
+    # TGI is retained in the v1 data contract for historical exports only.
     id: Literal["llama_cpp", "vllm", "tgi", "ollama"]
     runtime: BackendRuntime | None = None
     measurement_tool: MeasurementTool | None = None

@@ -62,7 +62,7 @@ class BenchmarkBackend(abc.ABC):
     #
     # llama.cpp needs nothing here: ``run_benchmark`` shells out to the
     # ``llama-bench`` binary, which starts and stops its own process per call.
-    # HTTP-only backends (vLLM, later Ollama/TGI) have no such tool - they must
+    # HTTP-only backends (vLLM and Ollama) have no such tool - they must
     # bring up a server and measure against it. Starting that server once per
     # profile instead of once per benchmark kind saves two slow startups per
     # profile, which is why these hooks wrap the whole kind loop rather than a

@@ -232,7 +232,7 @@ def test_amd_provider_sample_gpus_returns_empty_when_not_initialized():
     assert provider.sample_gpus() == []
 
 
-def test_amd_provider_sample_gpus_returns_empty_when_command_fails(monkeypatch):
+def test_amd_provider_keeps_discovered_slot_when_command_fails(monkeypatch):
     monkeypatch.setattr("llmbench.telemetry.command_exists", lambda name: name == "rocm-smi")
     monkeypatch.setattr(
         "llmbench.telemetry.run_capture", lambda _cmd, **_kwargs: _cp(stdout=_ROCM_SMI_PAYLOAD)
@@ -241,7 +241,9 @@ def test_amd_provider_sample_gpus_returns_empty_when_command_fails(monkeypatch):
     provider.initialize()
 
     monkeypatch.setattr("llmbench.telemetry.run_capture", lambda _cmd, **_kwargs: _cp(returncode=1))
-    assert provider.sample_gpus() == []
+    (sample,) = provider.sample_gpus()
+    assert sample.index == 0 and sample.power_w is None
+    assert sample.util_gpu_percent is None
 
 
 def test_amd_provider_shutdown_is_a_noop_and_clears_initialized(monkeypatch):
@@ -336,8 +338,8 @@ _XPU_DISCOVERY = json.dumps({"device_list": [
 ]})
 
 
-def _xpu_stats(**values):
-    return json.dumps({"device_id": 0, "device_level": [
+def _xpu_stats(device_id=0, **values):
+    return json.dumps({"device_id": device_id, "device_level": [
         {"metrics_type": k, "value": v} for k, v in values.items()
     ]})
 
@@ -364,7 +366,7 @@ def test_intel_provider_maps_fields_with_one_stats_call_per_gpu(monkeypatch):
         0: _xpu_stats(XPUM_STATS_GPU_UTILIZATION=42, XPUM_STATS_MEMORY_UTILIZATION=17.5,
                       XPUM_STATS_MEMORY_USED=1024, XPUM_STATS_GPU_CORE_TEMPERATURE=65.5,
                       XPUM_STATS_POWER=150.25),
-        1: _xpu_stats(XPUM_STATS_GPU_UTILIZATION=3),
+        1: _xpu_stats(device_id=1, XPUM_STATS_GPU_UTILIZATION=3),
     })
     provider = IntelProvider()
     assert provider.initialize() is True
@@ -418,7 +420,7 @@ def test_intel_provider_discovery_failures_fail_to_initialize(monkeypatch):
 
 
 def test_intel_provider_failing_device_keeps_position_with_none_metrics(monkeypatch):
-    _fake_xpu_smi(monkeypatch, {0: None, 1: _xpu_stats(XPUM_STATS_GPU_UTILIZATION=9)})
+    _fake_xpu_smi(monkeypatch, {0: None, 1: _xpu_stats(device_id=1, XPUM_STATS_GPU_UTILIZATION=9)})
     provider = IntelProvider()
     assert provider.initialize()
     samples = provider.sample_gpus()
@@ -469,8 +471,9 @@ def test_nvidia_provider_failing_device_keeps_position(monkeypatch):
     provider.initialize()
     samples = provider.sample_gpus()
     assert [s.index for s in samples] == [0, 1]
-    assert samples[0].util_gpu_percent is None and samples[0].memory_used_bytes is None
-    assert samples[0].compute_pids == []
+    assert samples[0].memory_used_bytes is None
+    assert samples[0].util_gpu_percent == 42.0
+    assert samples[0].compute_pids == [4321]
     assert samples[1].util_gpu_percent == 42.0
 
 
@@ -505,3 +508,21 @@ def test_amd_provider_ignores_non_object_json(monkeypatch, payload):
     provider = AmdProvider()
     provider.initialized = True
     assert provider.sample_gpus() == []
+
+
+@pytest.mark.parametrize("sensor", ["nvmlDeviceGetMemoryInfo", "nvmlDeviceGetUtilizationRates", "nvmlDeviceGetTemperature"])
+def test_nvidia_unavailable_sensor_keeps_independent_power_reading(monkeypatch, sensor):
+    fake = _install_fake_pynvml(monkeypatch)
+
+    def unavailable(*_args):
+        raise RuntimeError("sensor unsupported")
+
+    setattr(fake, sensor, unavailable)
+    provider = NvidiaProvider()
+    assert provider.initialize()
+    (sample,) = provider.sample_gpus()
+    assert sample.index == 0 and sample.power_w == 150
+    if sensor != "nvmlDeviceGetMemoryInfo":
+        assert sample.memory_used_bytes == 1000
+    if sensor == "nvmlDeviceGetTemperature":
+        assert sample.temperature_c is None

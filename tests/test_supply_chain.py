@@ -64,7 +64,6 @@ def test_pinned_artifacts_do_not_use_a_mutable_latest_tag():
 
     for image in (
         config.DEFAULT_VLLM_IMAGE,
-        config.DEFAULT_TGI_IMAGE,
         config.DEFAULT_OLLAMA_IMAGE,
     ):
         assert re.search(r"@sha256:[0-9a-f]{64}$", image), image

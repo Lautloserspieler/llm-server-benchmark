@@ -3,11 +3,11 @@ from pathlib import Path
 
 import pytest
 
-from llmbench.backends import DEFAULT_BACKEND, backend_name, get_backend
+from llmbench.backends import DEFAULT_BACKEND, backend_name, get_backend, get_backend_capabilities
 from llmbench.backends.base import BenchmarkBackend
 from llmbench.backends.capabilities import BackendCapabilities
 from llmbench.backends.llama_cpp import LlamaCppBackend
-from llmbench.config import DEFAULT_OLLAMA_IMAGE, DEFAULT_TGI_IMAGE, DEFAULT_VLLM_IMAGE
+from llmbench.config import DEFAULT_OLLAMA_IMAGE, DEFAULT_VLLM_IMAGE
 from llmbench.runner import BENCH_KINDS, SOAK_LABELS, _resolve_endpoint_profile, _tool_info, count_tests, filter_profiles_by_hardware, run_suite
 from llmbench.tuner import TuneSelection, tune_gpu_layers, tune_gpu_layers_selection
 
@@ -156,14 +156,6 @@ def test_get_backend_dispatches_to_vllm():
     assert backend.image == DEFAULT_VLLM_IMAGE
 
 
-def test_get_backend_dispatches_to_tgi():
-    from llmbench.backends.tgi import TgiBackend
-
-    backend = get_backend({"tools": _tools(backend="tgi"), "endpoint": {}})
-    assert isinstance(backend, TgiBackend)
-    assert backend.image == DEFAULT_TGI_IMAGE
-
-
 def test_get_backend_dispatches_to_ollama():
     from llmbench.backends.ollama import DEFAULT_BASE_URL, OllamaBackend
 
@@ -176,13 +168,6 @@ def test_get_backend_dispatches_to_ollama():
 def test_get_backend_rejects_unknown_backend():
     with pytest.raises(ValueError, match="Unbekanntes Backend"):
         get_backend({"tools": _tools(backend="sglang")})
-
-
-def test_tool_info_records_tgi_image(monkeypatch):
-    monkeypatch.setattr("llmbench.docker_backend.image_digest", lambda _image: "sha256:test")
-    info = _tool_info({"project": {}, "tools": _tools(backend="tgi", tgi_image="tgi:test")})
-    assert info["tgi"]["image"] == "tgi:test"
-    assert info["tgi"]["digest"] == "sha256:test"
 
 
 def test_model_meta_preserves_remote_container_model_reference(tmp_path):
@@ -384,7 +369,6 @@ def test_run_suite_records_hardware_target(suite_env, monkeypatch):
     assert _read_summary(run_dir)["hardware_target"] == "gpu"
 
 
-
 def test_run_suite_records_backend_in_summary(suite_env, monkeypatch):
     monkeypatch.setattr("llmbench.runner.get_backend", lambda _cfg: _RecordingBackend())
     run_dir = run_suite(suite_env, plain=True)
@@ -576,7 +560,7 @@ def test_run_suite_persists_verified_context_capability(suite_env, monkeypatch):
 # ----------------------- Soak nur mit Backends, die zwei Server koennen (multi_model)
 
 
-@pytest.mark.parametrize("name", ["ollama", "vllm", "tgi"])
+@pytest.mark.parametrize("name", ["ollama", "vllm"])
 def test_count_tests_excludes_soak_for_single_container_backends(name):
     models = [{
         "name": "M",
@@ -587,10 +571,8 @@ def test_count_tests_excludes_soak_for_single_container_backends(name):
 
 
 def test_get_backend_capabilities_reads_class_attributes_without_instantiating():
-    from llmbench.backends import get_backend_capabilities
-
     assert get_backend_capabilities({}).supports("multi_model") is True
-    for name in ("ollama", "vllm", "tgi"):
+    for name in ("ollama", "vllm"):
         assert get_backend_capabilities({"tools": {"backend": name}}).supports("multi_model") is False
     with pytest.raises(ValueError, match="Unbekanntes Backend"):
         get_backend_capabilities({"tools": {"backend": "nope"}})
@@ -612,3 +594,10 @@ def test_run_suite_skips_soak_with_a_clear_message_for_single_container_backends
     assert "multi_model" in message and "llama.cpp" in message
     assert not any(e.startswith("soak") for e in backend.events)
     assert "llama-server wurde nicht bereit" not in "\n".join(summary["warnings"])
+
+
+@pytest.mark.parametrize("factory", [get_backend, get_backend_capabilities])
+def test_retired_tgi_is_rejected_without_docker_access(factory, monkeypatch):
+    monkeypatch.setattr("llmbench.docker_backend.image_digest", lambda *_args: pytest.fail("must reject before Docker"))
+    with pytest.raises(ValueError, match="Unbekanntes Backend.*tgi"):
+        factory({"tools": {"backend": "tgi", "tgi_image": "old-image:1"}})

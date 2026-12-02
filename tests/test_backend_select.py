@@ -44,8 +44,8 @@ def test_declined_selected_backend_installs_nothing(monkeypatch, tmp_path):
 
 def test_confirmed_backend_is_installed(monkeypatch, tmp_path):
     installed = _fake_env(monkeypatch, tmp_path, docker=True, tty=True, answer=True)
-    # Verfuegbar: 1 llama.cpp, 2 Ollama, 3 TGI, 4 vLLM.
-    monkeypatch.setattr(backend_select.console, "input", lambda *_args: "4")
+    # Verfuegbar: 1 llama.cpp, 2 Ollama, 3 vLLM.
+    monkeypatch.setattr(backend_select.console, "input", lambda *_args: "3")
     backend_select.select_backends(tmp_path, "benchmark.yaml")
     assert installed == ["vllm"]
     cfg = yaml.safe_load((tmp_path / "benchmark.yaml").read_text(encoding="utf-8"))
@@ -148,7 +148,7 @@ def _config_backend(tmp_path):
 def test_failed_install_keeps_the_previous_backend_selection(monkeypatch, tmp_path):
     _fake_env(monkeypatch, tmp_path, docker=True, tty=True, answer=True)
     (tmp_path / "benchmark.yaml").write_text("tools:\n  backend: llama_cpp\n", encoding="utf-8")
-    monkeypatch.setattr(backend_select.console, "input", lambda *_args: "4")
+    monkeypatch.setattr(backend_select.console, "input", lambda *_args: "3")
 
     def failing(*_a, **_k):
         raise RuntimeError("pull failed: connection reset")

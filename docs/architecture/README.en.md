@@ -24,7 +24,7 @@ by v1.7+:
 | Term | Meaning | Examples |
 | --- | --- | --- |
 | **Task** | What a model does | text generation, STT, TTS, OCR |
-| **Runtime/backend** | Software executing the model | llama.cpp, vLLM, TGI, Ollama |
+| **Runtime/backend** | Software executing the model | llama.cpp, vLLM, Ollama |
 | **Workload** | Reproducible way to exercise a task | long context, concurrency, 10 h STT |
 | **Metric** | Measurement produced by a workload | tokens/s, TTFT, WER, RTF |
 | **Telemetry** | Hardware/system state sampled during execution | VRAM, power, temperature |

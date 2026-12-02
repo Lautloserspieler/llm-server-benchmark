@@ -19,7 +19,6 @@ from pathlib import Path
 CRITICAL_MODULES = (
     "llmbench/backends/http_probe.py",
     "llmbench/backends/ollama.py",
-    "llmbench/backends/tgi.py",
     "llmbench/backends/vllm.py",
     "llmbench/context_capability.py",
     "llmbench/energy.py",

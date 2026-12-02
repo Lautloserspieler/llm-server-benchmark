@@ -20,7 +20,6 @@ traceable benchmark results backed by evidence instead of isolated tokens/s numb
 | --- | --- | --- | --- |
 | llama.cpp | ✅ complete | local binary (`llama-bench`/`llama-server`) | Reference backend |
 | vLLM | ✅ complete (1.6.0) | Docker container (`vllm/vllm-openai`) | Phase A |
-| TGI | ⛔ being discontinued (decision in #167; replacement SGLang, planned for 1.8.0) — beta without validation until it is removed | Docker container (`ghcr.io/huggingface/text-generation-inference`) | Phase 2, OpenAI-compatible `/v1/completions` backend |
 | Ollama | ✅ complete (1.6.5) | Docker container (`ollama/ollama`) | Phase 3, native `/api/generate`; local GGUF import through blob/create APIs |
 | SGLang | 📋 planned (#167) | Docker container (planned) | Beta planned for 1.8.0; full integration and stability validation planned for 1.9.0; no adapter yet |
 
@@ -28,7 +27,7 @@ traceable benchmark results backed by evidence instead of isolated tokens/s numb
 The [v1.7.0 qualification record](docs/validation/v1.7.0-qualification.md)
 lists the available measurements and remaining untested combinations.
 
-The existing server adapters (vLLM/Ollama and the retained TGI adapter) are intentionally containerized instead of
+The existing server adapters (vLLM/Ollama) are intentionally containerized instead of
 using another native/bare-metal installation path like llama.cpp. Docker, including the
 required GPU runtime, provides a more predictable installation and cleanup model and keeps
 Windows (Docker Desktop/WSL2) and Linux behavior closer together.
@@ -69,7 +68,7 @@ they use `get_backend()` and check the capabilities they require.
 
 An unsupported workload is not a benchmark failure: it writes structured
 `status: skipped` data with `reason: backend_capability_missing` and returns exit code 2.
-llama.cpp supports the four existing stress paths. vLLM, TGI, and Ollama run the generic
+llama.cpp supports the four existing stress paths. vLLM and Ollama run the generic
 TTFT/concurrency stress workload and the HTTP context/OOM probe
 (`llmbench/backends/http_probe.py`, including failure classification `out_of_memory`,
 `context_exceeded`, `context_truncated`, `timeout`, `connection_error`; tested against a
@@ -99,8 +98,8 @@ not promised delivery dates.
 
 | Release | Focus | Tracking |
 | --- | --- | --- |
-| 1.7.0 | Stabilize llama.cpp, vLLM and Ollama; HTTP probes, telemetry, platforms and hardware qualification | [#116](https://github.com/Lautloserspieler/llm-server-benchmark/issues/116), #121–#124; TGI validation #120 dropped by #167 |
-| 1.8.0 | Token calibration, traffic profiles, SLO/Goodput and reports; remove TGI and introduce SGLang beta | [#117](https://github.com/Lautloserspieler/llm-server-benchmark/issues/117), #125–#128, [#167](https://github.com/Lautloserspieler/llm-server-benchmark/issues/167) |
+| 1.7.0 | Stabilize llama.cpp, vLLM and Ollama; HTTP probes, telemetry, platforms, hardware qualification; remove TGI | [#116](https://github.com/Lautloserspieler/llm-server-benchmark/issues/116), #121–#124; TGI validation #120 dropped by #167 |
+| 1.8.0 | Token calibration, traffic profiles, SLO/Goodput and reports; introduce SGLang beta | [#117](https://github.com/Lautloserspieler/llm-server-benchmark/issues/117), #125–#128, [#167](https://github.com/Lautloserspieler/llm-server-benchmark/issues/167) |
 | 1.9.0 | Adaptive capacity, engine comparisons, multi-turn and statistics; complete SGLang integration and stability validation | [#118](https://github.com/Lautloserspieler/llm-server-benchmark/issues/118), #129–#132, #167 |
 | 2.0.0 | Multimodal orchestration, STT, TTS, images, OCR, embeddings and qualification | [#119](https://github.com/Lautloserspieler/llm-server-benchmark/issues/119), #133–#139 |
 
@@ -122,9 +121,8 @@ terminal UI.
 2. **Finish setup/installer** ✅ *implemented (unreleased)* — NVIDIA driver checks on
    Windows, resume after reboot, backend selection during setup, and installer tests in CI.
 3. **Stress tests through backend capabilities** ✅ *implemented/merged* — stress paths run through `get_backend()` and unsupported workloads are skipped with a structured reason.
-4. **TGI backend** (Phase C) — being discontinued (#167), no further validation for 1.7.0; it stays beta until it is removed; `TgiBackend` is registered in the backend factory,
-   config, setup, and runner alongside `VllmBackend` as a containerized, OpenAI-compatible HTTP
-   backend. **Ollama backend** (Phase B, using existing GGUFs where applicable) is released as stable in 1.6.5 (CPU and GPU).
+4. **TGI backend**: removed in v1.7.0 (#167). Ollama has been stable since v1.6.5; SGLang beta is planned for v1.8.0.
+
 
 ## Original phase plan
 
@@ -138,7 +136,7 @@ New work follows the development path above and decision #167.
    profile hooks, Docker lifecycle management, and calibrated HTTP measurements.
 3. **Phase C — TGI backend** ⛔ *superseded by #167*
    The adapter was implemented but will not receive further qualification or
-   legacy maintenance. Removal and replacement with SGLang are planned.
+   legacy maintenance. Removal is included in v1.7.0; SGLang remains planned for v1.8.0.
 4. **Phase B — Ollama backend**  
    Kept later because Ollama's native `/api/generate` API differs more strongly from the
    OpenAI-compatible path.

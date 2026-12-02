@@ -4,9 +4,9 @@
 
 # Modell-Suite
 
-**Auf allen Backends gibt es dieselben Modelle** (llama.cpp, Ollama, vLLM, TGI). Ergebnisse verschiedener Backends sind nur vergleichbar, wenn dasselbe Modell gemessen wurde; deshalb gibt es einen gemeinsamen Katalog. Jedes Modell hat die zum Backend passende Referenz:
+**Auf allen Backends gibt es dieselben Modelle** (llama.cpp, Ollama, vLLM). Ergebnisse verschiedener Backends sind nur vergleichbar, wenn dasselbe Modell gemessen wurde; deshalb gibt es einen gemeinsamen Katalog. Jedes Modell hat die zum Backend passende Referenz:
 
-| Klasse | Modell | Ollama | llama.cpp (GGUF) | vLLM / TGI (Hugging Face) |
+| Klasse | Modell | Ollama | llama.cpp (GGUF) | vLLM (Hugging Face) |
 | --- | --- | --- | --- | --- |
 | small | Gemma 3 1B | `gemma3:1b` · Q4_K_M | `ggml-org/gemma-3-1b-it-GGUF` · Q4_K_M | `google/gemma-3-1b-it` · bf16 |
 | small | Granite 4.2 3B | `granite4.2:3b` · Q4_K_M | `ibm-granite/granite-4.2-3b-GGUF` · Q4_K_M | `ibm-granite/granite-4.2-3b` · bf16 |

@@ -53,3 +53,9 @@ Zu jedem abgeleiteten Effizienz- oder Telemetriewert muss nachvollziehbar bleibe
 
 Diese Metadaten sind Teil der Vergleichbarkeit und dürfen im Reporting nicht verloren
 gehen.
+
+## Geraeteidentitaet und teilweise Ausfaelle
+
+AMD haelt die bei der Initialisierung erkannten Karten-IDs ueber alle Messrunden fest. Fehlende Karten und fehlgeschlagene CLI-Aufrufe liefern leere Messplaetze statt nachfolgende GPUs zu verschieben. Der CompositeProvider reserviert globale Plaetze nach Provider und lokaler ID; spaeter erkannte Geraete werden angehaengt. Er kopiert Samples, statt die Indizes der Unterprovider zu veraendern.
+
+NVML-Sensoren werden unabhaengig gelesen: fehlt etwa die Temperatur, bleiben Speicher-, Auslastungs- und Leistungswerte erhalten. Ungueltige numerische Sensorwerte werden `null`; Leistungsintegration ueberbrueckt weder ungueltige Werte noch Messluecken. Tests mit simulierten AMD-/Intel-Antworten ersetzen keine physische Hardwarequalifikation.

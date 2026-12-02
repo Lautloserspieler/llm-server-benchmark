@@ -14,7 +14,6 @@ import pytest
 
 from llmbench import backend_setup, download, llama_cpp_setup
 from llmbench.backends.ollama import OllamaBackend
-from llmbench.backends.tgi import TgiBackend
 from llmbench.backends.vllm import VllmBackend
 
 # ------------------------------------------------------------ Docker fehlt
@@ -22,7 +21,7 @@ from llmbench.backends.vllm import VllmBackend
 
 @pytest.mark.parametrize(
     ("backend_cls", "module"),
-    [(TgiBackend, "tgi"), (VllmBackend, "vllm"), (OllamaBackend, "ollama")],
+    [(VllmBackend, "vllm"), (OllamaBackend, "ollama")],
 )
 def test_missing_docker_fails_clearly_and_starts_nothing(monkeypatch, tmp_path: Path, backend_cls, module):
     started: list[str] = []
@@ -176,13 +175,13 @@ def docker_setup(monkeypatch):
 def test_interrupted_pull_leaves_no_install_state_and_setup_can_resume(docker_setup, tmp_path: Path):
     docker_setup["interrupt"] = True
     with pytest.raises(KeyboardInterrupt):
-        backend_setup.ensure_backend("tgi", tmp_path, "img:1")
-    assert backend_setup.read_state("tgi", tmp_path) is None
-    assert not backend_setup.state_file("tgi", tmp_path).exists()
+        backend_setup.ensure_backend("vllm", tmp_path, "img:1")
+    assert backend_setup.read_state("vllm", tmp_path) is None
+    assert not backend_setup.state_file("vllm", tmp_path).exists()
 
     docker_setup["interrupt"] = False
-    state = backend_setup.ensure_backend("tgi", tmp_path, "img:1")
-    assert state["image"] == "img:1" and backend_setup.is_installed("tgi", tmp_path)
+    state = backend_setup.ensure_backend("vllm", tmp_path, "img:1")
+    assert state["image"] == "img:1" and backend_setup.is_installed("vllm", tmp_path)
     assert docker_setup["pulls"] == 2
 
 

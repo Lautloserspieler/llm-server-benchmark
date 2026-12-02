@@ -1,7 +1,7 @@
 """Backend-Auswahl im Setup.
 
 Zuerst wird das gewuenschte Backend ausgewaehlt. Nur wenn das ausgewaehlte
-Container-Backend (Ollama, TGI oder vLLM) noch fehlt, wird danach genau fuer
+Container-Backend (Ollama oder vLLM) noch fehlt, wird danach genau fuer
 dieses Backend nach der Installation gefragt. So werden keine unnoetigen Images
 geladen.
 
@@ -29,18 +29,16 @@ from .utils import ask_yes_no, console, print_err, print_msg, print_section
 # Ungefaehre Download-Groesse der Standard-Images, nur fuer die Rueckfrage.
 BACKEND_DOWNLOAD_GIB: dict[str, float] = {
     "vllm": 10,
-    "tgi": 10,
     # Ungefaehre Groesse des gepinnten Ollama-Images (plattformabhaengig).
     "ollama": 3.5,
 }
 
 # Backends, deren Container immer mit --gpus starten (NVIDIA-only).
-NVIDIA_ONLY_BACKENDS = frozenset({"vllm", "tgi"})
+NVIDIA_ONLY_BACKENDS = frozenset({"vllm"})
 
 BACKEND_LABELS: dict[str, str] = {
     "llama_cpp": "llama.cpp",
     "vllm": "vLLM",
-    "tgi": "TGI",
     "ollama": "Ollama",
 }
 

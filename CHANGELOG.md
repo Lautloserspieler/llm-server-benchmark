@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### Anfrageebene: Latenz, SLO und Goodput (#196)
+
+- Neues Modul `llmbench/request_metrics.py` (nur Berechnung, kein Netzwerk/keine GPU): TTFT, TPOT, ITL und E2E je Anfrage, P50/P95/P99, SLO-Pruefung je Workload sowie Request- und Token-Goodput neben dem Gesamtdurchsatz. Nicht ableitbare Werte sind `None` mit Begruendung (`unavailable`), nie 0. Ist ein konfigurierter Grenzwert nicht pruefbar, gilt die Anfrage als `unverifiable` statt als bestanden. Wiederholungen zaehlen einmal (letzter Versuch), Warmup ist ausgeschlossen. Noch nicht in Runner, CLI oder Reports eingebunden.
+
 ## 1.7.0 — 2026-12-14
 
 ### Hardware-Nachpruefung und Freigabeumfang

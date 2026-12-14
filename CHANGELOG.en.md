@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### Request level: latency, SLO and Goodput (#196)
+
+- New module `llmbench/request_metrics.py` (computation only, no network/GPU): per-request TTFT, TPOT, ITL and E2E, P50/P95/P99, per-workload SLO checks, and Request and Token Goodput alongside total throughput. Values that cannot be derived are `None` with a reason (`unavailable`), never 0. If a configured threshold cannot be checked the request is `unverifiable` rather than passing. Retries count once (last attempt), warmup is excluded. Not yet wired into the runner, CLI or reports.
+
 ## 1.7.0 — 2026-12-14
 
 ### Hardware follow-up and release qualification scope

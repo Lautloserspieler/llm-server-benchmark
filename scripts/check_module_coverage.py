@@ -24,6 +24,7 @@ CRITICAL_MODULES = (
     "llmbench/energy.py",
     "llmbench/http_bench.py",
     "llmbench/kv_cache.py",
+    "llmbench/request_metrics.py",
     "llmbench/telemetry.py",
     "llmbench/telemetry_reporting.py",
 )

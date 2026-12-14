@@ -465,5 +465,6 @@
   "Messung {index}/{count}": "Measurement {index}/{count}",
   "Durchlauf {index}/{count}": "Run {index}/{count}",
   "laeuft {dauer}": "running {dauer}",
-  "noch ca. {dauer}": "approx. {dauer} left"
+  "noch ca. {dauer}": "approx. {dauer} left",
+  "(Basis: aktuelle Konfiguration. Er aendert sich mit Testdauer und Hardware-Auswahl; der Wert im Bericht gilt fuer den tatsaechlichen Lauf und muss auf allen verglichenen Servern identisch sein.)": "(Based on the current configuration. It changes with the chosen test length and hardware selection; the value in the report applies to the actual run and must be identical on all compared servers.)"
 }

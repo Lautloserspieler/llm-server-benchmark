@@ -294,6 +294,7 @@ def _run_suite(
     backend = get_backend(cfg)
 
     seen_run_warnings: set[str] = set()
+    soak_note_done = False
     summary: dict[str, Any] = {
         "schema_version": 2,
         "llmbench_version": __version__,
@@ -559,9 +560,10 @@ def _run_suite(
 
         soak_cfg = dict(cfg.get("soak", {}))
         if hardware_target != "both":
-            if soak_cfg.get("enabled", True):
+            if soak_cfg.get("enabled", True) and not soak_note_done:
+                soak_note_done = True
                 reporter.note(
-                    f"{model['name']}: Soak-Test uebersprungen - er braucht CPU und GPU gleichzeitig, "
+                    "Soak-Test fuer alle Modelle uebersprungen - er braucht CPU und GPU gleichzeitig, "
                     f"die Auswahl war aber '{hardware_target}'."
                 )
         elif soak_cfg.get("enabled", True) and not backend.supports("multi_model"):

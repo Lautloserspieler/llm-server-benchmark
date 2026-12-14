@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+### Berichtshinweise nach Praxislauf
+
+- VRAM-Ueberlauf wird je Modell gemeldet (Modellgroesse, VRAM, Hinweis auf Shared Memory) und im Ergebnis als `vram_overflow` markiert. Bisher ging der Hinweis beim zweiten Modell verloren, weil der Runner gleichlautende Warnungen ueber Modelle hinweg entfernte.
+- Warnung vor fremden GPU-Prozessen ignoriert Overlay-, Tray- und Peripherie-Helfer (z. B. NVIDIA Overlay, Logitech G HUB, AlienFX). Unter Windows fuehrt nvidia-smi sie als GPU-Nutzer, obwohl sie nichts messbar belasten.
+- Die Fingerabdruck-Zeile in der Vorpruefung erklaert, dass der Wert von Testdauer und Hardware-Auswahl abhaengt und der Wert im Bericht fuer den tatsaechlichen Lauf gilt.
+- Die KV-Cache-Tabelle blendet nicht verfuegbare Felder aus (Terminal und HTML).
+- Die Meldung "Soak-Test uebersprungen" erscheint einmal pro Lauf statt je Modell.
+
 ### Fortschrittsanzeige und Download-Ausgabe (#209)
 
 - Statuszeile waehrend des Benchmarks neu aufgebaut: `[6/18]`, Gesamtbalken mit Prozent, verstaendliche Phase statt der llama-bench-Rohmeldung (`Messung 9/12 · Durchlauf 1/10`), Laufzeit, Restzeit und Telemetrie. Bei schmalem Terminal entfallen zuerst CPU, Temperatur und Leistung; Restzeit und Balken bleiben. Ohne Unicode-Unterstuetzung wird ein ASCII-Balken verwendet.

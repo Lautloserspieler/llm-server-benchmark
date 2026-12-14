@@ -62,7 +62,10 @@ def _print_doctor(data: dict) -> int:
         print(f"GPU: {gpu.get('vendor')} {gpu.get('name')} – {gpu.get('memory.total')} MiB VRAM")
 
     print(f"\nKonfigurations-Fingerabdruck: {data.get('config_fingerprint')}")
-    print("(Dieser Wert muss auf allen verglichenen Servern identisch sein.)")
+    print(
+        _("(Basis: aktuelle Konfiguration. Er aendert sich mit Testdauer und Hardware-Auswahl; "
+          "der Wert im Bericht gilt fuer den tatsaechlichen Lauf und muss auf allen verglichenen Servern identisch sein.)")
+    )
 
     if data.get("warnings"):
         print("\nHinweise")

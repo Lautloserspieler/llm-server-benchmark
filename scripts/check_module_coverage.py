@@ -25,6 +25,7 @@ CRITICAL_MODULES = (
     "llmbench/http_bench.py",
     "llmbench/kv_cache.py",
     "llmbench/request_metrics.py",
+    "llmbench/token_calibration.py",
     "llmbench/telemetry.py",
     "llmbench/telemetry_reporting.py",
 )

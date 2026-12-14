@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+### Progress display and download output (#209)
+
+- Rebuilt the status line during a benchmark: `[6/18]`, overall bar with percentage, a readable phase instead of the raw llama-bench message (`Measurement 9/12 · Run 1/10`), elapsed time, remaining time and telemetry. On a narrow terminal CPU, temperature and power are dropped first; remaining time and bar stay. An ASCII bar is used when the terminal cannot show Unicode.
+- More accurate remaining time: every open test is estimated with the duration of its own test kind (previously the kind of the running test was applied to all open tests). Recent results weigh more, because later models are usually larger and slower.
+- Ctrl+C during a run ends the llama-bench process, removes the status line and reports the abort with exit code 130 instead of a stack trace.
+- Model download: exactly one bar per model with model name, percentage, size, speed and remaining time. The duplicate helper bars of huggingface_hub (`Reconstruction complete`, `Fetching N files`) are hidden, the bar disappears after the model and no longer overlaps the text lines. One completion line per model with size, duration and speed, and an `[n/N]` counter only for models that really need downloading. Without a terminal only the text lines are printed. The download itself is unchanged; all new texts are bilingual (DE/EN).
+
 ### Trace replay and fault injection (#199)
 
 - New module `llmbench/trace_replay.py`: replays JSONL traces (`offset_s`, optional `input_tokens`, `output_tokens`, `id`) at their stored times and in stored order. The trace is read line by line; memory depends only on concurrency and queue size, not on trace length (tested with a simulated 100,000-request trace). The replay manifest (SHA-256, count, duration, token totals) serves as provenance.

@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+### Fortschrittsanzeige und Download-Ausgabe (#209)
+
+- Statuszeile waehrend des Benchmarks neu aufgebaut: `[6/18]`, Gesamtbalken mit Prozent, verstaendliche Phase statt der llama-bench-Rohmeldung (`Messung 9/12 · Durchlauf 1/10`), Laufzeit, Restzeit und Telemetrie. Bei schmalem Terminal entfallen zuerst CPU, Temperatur und Leistung; Restzeit und Balken bleiben. Ohne Unicode-Unterstuetzung wird ein ASCII-Balken verwendet.
+- Restzeit genauer: Jeder noch offene Test wird mit der Dauer seiner eigenen Testart gerechnet (bisher wurde die Art des laufenden Tests auf alle offenen angewendet). Juengere Ergebnisse zaehlen staerker, weil spaetere Modelle meist groesser und langsamer sind.
+- Strg+C waehrend eines Laufs beendet den llama-bench-Prozess, entfernt die Statuszeile und meldet den Abbruch mit Exit-Code 130 statt eines Stacktraces.
+- Modell-Download: pro Modell genau eine Leiste mit Modellname, Prozent, Groesse, Geschwindigkeit und Restzeit. Die doppelten Hilfsleisten von huggingface_hub (`Reconstruction complete`, `Fetching N files`) sind ausgeblendet, die Leiste verschwindet nach dem Modell und ueberlagert die Textzeilen nicht mehr. Pro Modell eine Abschlusszeile mit Groesse, Dauer und Geschwindigkeit, Zaehler `[n/N]` nur fuer wirklich zu ladende Modelle. Ohne Terminal werden nur die Textzeilen ausgegeben. Der Download selbst ist unveraendert; alle neuen Texte sind zweisprachig (DE/EN).
+
 ### Trace-Replay und Fehlerinjektion (#199)
 
 - Neues Modul `llmbench/trace_replay.py`: spielt JSONL-Traces (`offset_s`, optional `input_tokens`, `output_tokens`, `id`) zu den gespeicherten Zeiten und in gespeicherter Reihenfolge ab. Der Trace wird zeilenweise gelesen; der Speicherbedarf haengt nur von Nebenlaeufigkeit und Warteschlange ab, nicht von der Tracelaenge (Test mit simulierten 100.000 Requests). Das Replay-Manifest (SHA-256, Anzahl, Dauer, Token-Summen) dient als Provenienz.

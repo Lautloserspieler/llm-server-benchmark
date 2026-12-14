@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### SGLang: Streaming, Telemetrie und Kontext-Probe (#204)
+
+- `SglangBackend.probe_context` nutzt die generische HTTP-Probe mit Fehlerklassifikation (Kontext ueberschritten, Out-of-Memory, Serverfehler, Verbindung), wie bei vLLM. Streaming (SSE mit Zeit bis zum ersten Token und serverseitigen Tokenzahlen) und die Ressourcen-Telemetrie des Containerprozesses liefert der gemeinsame HTTP-Benchmark-Pfad.
+- Neue Tests laufen gegen einen echten lokalen OpenAI-kompatiblen Fake-Server (kein Docker, keine GPU): Streaming-Lauf, Bearer-Header, Serverfehler, Telemetrie mit und ohne PID, Kontext-Probe. `llmbench/backends/sglang.py` steht in `CRITICAL_MODULES`.
+- SGLang bleibt eine nicht waehlbare Vorschau ohne gemeldete Faehigkeiten, bis Terminal-UI, Berichte und Hardwarevalidierung (#205) folgen.
+
 ### Trace-Replay und Fehlerinjektion (#199)
 
 - Neues Modul `llmbench/trace_replay.py`: spielt JSONL-Traces (`offset_s`, optional `input_tokens`, `output_tokens`, `id`) zu den gespeicherten Zeiten und in gespeicherter Reihenfolge ab. Der Trace wird zeilenweise gelesen; der Speicherbedarf haengt nur von Nebenlaeufigkeit und Warteschlange ab, nicht von der Tracelaenge (Test mit simulierten 100.000 Requests). Das Replay-Manifest (SHA-256, Anzahl, Dauer, Token-Summen) dient als Provenienz.

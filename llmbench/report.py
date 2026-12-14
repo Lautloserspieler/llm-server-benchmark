@@ -27,7 +27,7 @@ def _kv_cache_block(kv_cache: dict[str, Any] | None) -> str:
         item = kv_cache.get(key)
         value = item.get("value") if isinstance(item, dict) else item
         source = (item.get("source") or item.get("status") or item.get("reason") or "unknown") if isinstance(item, dict) else ""
-        if value is not None or isinstance(item, dict):
+        if value is not None:
             if key == "memory_allocation" and value is not None:
                 value = human_bytes(value)
             elif key == "memory_budget_fraction" and value is not None:

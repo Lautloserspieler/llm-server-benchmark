@@ -14,7 +14,7 @@ from typing import Any
 
 from .base import BenchmarkBackend
 from .capabilities import BackendCapabilities
-from ..capacity import CapacityLimitError, profile_vram_issue_for_path
+from ..capacity import CapacityLimitError, current_hardware, profile_vram_issue_for_path, total_gpu_vram_bytes
 from ..endpoint import (
     start_llama_server,
     stop_llama_server,
@@ -22,7 +22,7 @@ from ..endpoint import (
 )
 from ..llama_bench import run_llama_bench
 from ..kv_cache import KvCacheObservation
-from ..utils import auth_headers
+from ..utils import auth_headers, file_fingerprint, human_bytes
 
 
 VRAM_RELEASE_TIMEOUT_SECONDS = 12.0
@@ -154,6 +154,20 @@ def _strict_capacity_issue(model_path: str, profile: dict[str, Any]) -> str | No
     strict_profile = dict(profile)
     strict_profile.pop("allow_oversized_gpu", None)
     return profile_vram_issue_for_path(model_path, strict_profile)
+
+
+def _vram_overflow_warning(model_path: str) -> str:
+    """Hinweis, dass Teile des Modells ausserhalb des VRAM liegen koennen."""
+    size = file_fingerprint(model_path, with_hash=False).get("size_bytes")
+    vram = total_gpu_vram_bytes(current_hardware())
+    detail = ""
+    if size and vram:
+        detail = f" (Modell {human_bytes(int(size))}, VRAM {human_bytes(vram)})"
+    return (
+        f"VRAM-Ueberlauf{detail}: Gewichte oder KV-Cache liegen vermutlich teilweise im "
+        "Shared Memory bzw. Arbeitsspeicher. Die Werte sind nicht mit reinen "
+        "VRAM-Laeufen vergleichbar; deutlich niedrigere Token-Raten sind zu erwarten."
+    )
 
 
 def _looks_like_capacity_failure(result: dict[str, Any]) -> bool:
@@ -317,6 +331,11 @@ class LlamaCppBackend(BenchmarkBackend):
                 "GPU-Overload-Modus aktiv: Das Modell ueberschreitet den konservativen "
                 "VRAM-Preflight, der erzwungene Versuch war jedoch erfolgreich."
             )
+            # Modellgroesse und VRAM im Text: Der Runner entfernt gleichlautende
+            # Warnungen ueber Modelle hinweg, der Hinweis ging sonst beim zweiten
+            # Modell verloren.
+            warnings.append(_vram_overflow_warning(model_path))
+            result["vram_overflow"] = True
             result["warnings"] = warnings
             adjustments.append(
                 _capacity_adjustment(profile, str(strict_capacity_issue), attempted=True)

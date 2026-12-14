@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+### Report hints after a real-world run
+
+- VRAM overflow is reported per model (model size, VRAM, hint about shared memory) and marked as `vram_overflow` in the result. Previously the hint was lost for the second model because the runner removed identical warnings across models.
+- The foreign GPU process warning ignores overlay, tray and peripheral helpers (e.g. NVIDIA Overlay, Logitech G HUB, AlienFX). On Windows nvidia-smi lists them as GPU users although they cause no measurable load.
+- The fingerprint line in the preflight explains that the value depends on test length and hardware selection and that the value in the report applies to the actual run.
+- The KV cache table hides unavailable fields (terminal and HTML).
+- The "soak test skipped" message appears once per run instead of per model.
+
 ### Progress display and download output (#209)
 
 - Rebuilt the status line during a benchmark: `[6/18]`, overall bar with percentage, a readable phase instead of the raw llama-bench message (`Measurement 9/12 · Run 1/10`), elapsed time, remaining time and telemetry. On a narrow terminal CPU, temperature and power are dropped first; remaining time and bar stay. An ASCII bar is used when the terminal cannot show Unicode.

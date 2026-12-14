@@ -246,7 +246,9 @@ def _kv_cache_table(kv_cache: dict[str, Any] | None) -> Table | None:
         value = item.get("value") if isinstance(item, dict) else item
         has_value = value is not None
         if value is None:
-            value = "—"
+            # Nicht verfuegbare Felder blenden wir aus: bei llama.cpp waeren sonst
+            # fast alle Zeilen "—/unavailable".
+            continue
         if key == "memory_allocation" and isinstance(value, (int, float)):
             value = human_bytes(value)
         elif key == "memory_budget_fraction" and has_value:

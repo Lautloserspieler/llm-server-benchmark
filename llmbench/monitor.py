@@ -22,6 +22,14 @@ IDLE_GPU_UTIL_PERCENT = 10.0
 IDLE_WAIT_SECONDS = 15.0
 BUSY_BASELINE_UTIL_PERCENT = 15.0
 MAX_LISTED_FOREIGN_PROCESSES = 6
+# Unter Windows (WDDM) fuehrt nvidia-smi jeden Prozess mit Grafikkontext als GPU-Nutzer,
+# auch Overlays, Tray-Helfer und Peripherie-Software ohne messbare Rechenlast.
+# Solche Prozesse verfaelschen die Messung nicht und werden nicht gemeldet.
+IGNORED_PROCESS_NAME_PARTS = (
+    "overlay", "tray", "subagent", "crossdeviceresume", "lghub", "alienfx", "jblquantum",
+    "quantumengine", "nvcontainer", "nvidia share", "gamebar", "searchapp", "textinputhost",
+    "icue", "razer", "steelseries", "msiafterburner", "rtss", "radeonsoftware",
+)
 
 
 def _max_gpu_util(sample: dict[str, Any] | None) -> float:
@@ -320,7 +328,10 @@ class ResourceMonitor:
             name = None
             with contextlib.suppress(Exception):
                 name = psutil.Process(pid).name()
-            if name and name.lower() in ignored_names:
+            if name and (
+                name.lower() in ignored_names
+                or any(part in name.lower() for part in IGNORED_PROCESS_NAME_PARTS)
+            ):
                 continue
             out.append({"pid": pid, "name": name})
         return out

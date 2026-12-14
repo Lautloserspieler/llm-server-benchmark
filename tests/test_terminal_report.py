@@ -265,3 +265,15 @@ def test_terminal_report_shows_full_system_power_thermals_and_efficiency():
     assert "cpu_package, gpu:0" in text
     assert "0.1610 tokens/J" in text
     assert "1.7200 Wh/1k tokens" in text
+
+
+def test_kv_cache_table_hides_unavailable_rows():
+    from llmbench.terminal_report import _kv_cache_table
+
+    table = _kv_cache_table({
+        "k_dtype": {"value": "f16", "source": "detected"},
+        "kv_dtype": {"value": None, "status": "unavailable"},
+        "token_capacity": {"value": None, "status": "unavailable"},
+    })
+    assert table is not None and table.row_count == 1
+    assert _kv_cache_table({"kv_dtype": {"value": None, "status": "unavailable"}}) is None

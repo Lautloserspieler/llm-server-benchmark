@@ -142,3 +142,25 @@ def test_wait_health_delegates_to_wait_health(monkeypatch):
     marker = object()
     backend.wait_health("http://x", 5.0, proc=marker)
     assert seen["proc"] is marker
+
+
+def test_overload_success_adds_model_specific_vram_overflow_warning(monkeypatch, tmp_path: Path):
+    monkeypatch.setattr(
+        "llmbench.backends.llama_cpp.profile_vram_issue_for_path",
+        lambda _p, profile: None if profile.get("allow_oversized_gpu") else "zu gross",
+    )
+    monkeypatch.setattr("llmbench.backends.llama_cpp.run_llama_bench", lambda *_a, **_k: {"status": "ok"})
+    monkeypatch.setattr(
+        "llmbench.backends.llama_cpp.file_fingerprint", lambda *_a, **_k: {"size_bytes": 13 * 1024**3}
+    )
+    monkeypatch.setattr("llmbench.backends.llama_cpp.current_hardware", lambda: {"gpus": [{"memory.total": 12227}]})
+
+    backend = LlamaCppBackend("llama-bench", "llama-server")
+    result = backend.run_benchmark(
+        "big.gguf", {"name": "Full-GPU", "gpu_layers": -1, "allow_oversized_gpu": True}, "prompt", tmp_path,
+        {"repetitions": 1},
+    )
+
+    assert result["vram_overflow"] is True
+    overflow = [w for w in result["warnings"] if w.startswith("VRAM-Ueberlauf")]
+    assert overflow and "13.00 GiB" in overflow[0] and "11.94 GiB" in overflow[0]

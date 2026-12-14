@@ -424,3 +424,15 @@ def test_foreign_process_warning_lists_only_a_few_names():
     monitor._samples = [{"cpu_percent": 1.0, "ram_used_bytes": 1, "gpus": []}]
     warning = next(w for w in monitor.summary()["warnings"] if "Fremde Prozesse" in w)
     assert "14 weitere" in warning
+
+
+def test_overlay_and_peripheral_helpers_are_not_reported_as_foreign(monkeypatch):
+    names = {222: "NVIDIA Overlay.exe", 223: "lghub_system_tray.exe", 224: "AlienFXSubAgent.exe", 333: "python.exe"}
+    monkeypatch.setattr(
+        "llmbench.monitor.psutil.Process", lambda pid: type("P", (), {"name": lambda _s: names[pid]})()
+    )
+    monitor = ResourceMonitor()
+    monitor._own_pids = {111}
+    monitor._seen_gpu_pids = {111, 222, 223, 224, 333}
+    monitor._samples = [{"cpu_percent": 1.0, "ram_used_bytes": 1, "gpus": []}]
+    assert [p["pid"] for p in monitor.summary()["foreign_gpu_processes"]] == [333]

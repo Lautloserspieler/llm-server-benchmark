@@ -452,5 +452,18 @@
   "Nichts herunterladen; nur pruefen, ob die Suite vollstaendig vorhanden ist.": "Do not download anything; only check whether the suite is complete.",
   "Volle Leistung (Energieplan, Turbo, CPU/GPU-Power-Limits) ein-/ausschalten oder anzeigen": "Enable, disable or show full performance (power plan, turbo, CPU/GPU power limits)",
   "Dauerlasttest abgebrochen.": "Soak test aborted.",
-  "Fehler beim Aufraeumen des Dauerlasttests.": "Soak test cleanup failed."
+  "Fehler beim Aufraeumen des Dauerlasttests.": "Soak test cleanup failed.",
+  "Benchmark durch Benutzer abgebrochen (Strg+C). Der Lauf ist unvollstaendig.": "Benchmark aborted by the user (Ctrl+C). The run is incomplete.",
+  "Rest --:--": "Left --:--",
+  "Rest {dauer}": "Left {dauer}",
+  "[OK] {name} bereits vorhanden: {path}": "[OK] {name} already present: {path}",
+  "[{index}/{total}] Lade {name} ({repo}) ...": "[{index}/{total}] Downloading {name} ({repo}) ...",
+  "[OK] {name} ist bereit{detail}: {path}": "[OK] {name} is ready{detail}: {path}",
+  "[OK] {name} wurde vollstaendig geladen und lokal erkannt{detail}: {path}": "[OK] {name} was downloaded completely and found locally{detail}: {path}",
+  "Hinweis: Der Downloader meldete danach nur noch einen Fortschritts-/Abschlussfehler: {exc}": "Note: the downloader only reported a progress/finalization error afterwards: {exc}",
+  "Fehler beim Herunterladen von {message}": "Error while downloading {message}",
+  "Messung {index}/{count}": "Measurement {index}/{count}",
+  "Durchlauf {index}/{count}": "Run {index}/{count}",
+  "laeuft {dauer}": "running {dauer}",
+  "noch ca. {dauer}": "approx. {dauer} left"
 }

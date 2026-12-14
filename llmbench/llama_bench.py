@@ -310,6 +310,12 @@ def _execute(
         kill_process_tree(proc)
         with contextlib.suppress(Exception):
             proc.wait(timeout=30)
+    except KeyboardInterrupt:
+        # Strg+C: den Kindprozess nicht als Waise zuruecklassen, dann weiter nach oben melden.
+        kill_process_tree(proc)
+        with contextlib.suppress(Exception):
+            proc.wait(timeout=30)
+        raise
 
     out_thread.join(timeout=10)
     err_thread.join(timeout=10)

@@ -86,6 +86,24 @@ def count_tests(cfg: dict[str, Any], selected_model: str | None = None, hardware
     return total
 
 
+def planned_kinds(cfg: dict[str, Any], selected_model: str | None = None, hardware_target: str = "both") -> list[str]:
+    """Testart jedes geplanten Einzeltests in Ausfuehrungsreihenfolge (Basis der Restzeit).
+
+    Die Laenge entspricht immer ``count_tests``.
+    """
+    kinds: list[str] = []
+    for model in cfg.get("models", []):
+        if selected_model and model["name"].lower() != selected_model.lower():
+            continue
+        profiles = filter_profiles_by_hardware(model.get("profiles") or [], hardware_target)
+        kinds.extend(list(BENCH_KINDS) * len(profiles))
+        if hardware_target == "both":
+            cpu_profile, gpu_profile = _soak_profiles_for(model, cfg)
+            if cpu_profile and gpu_profile:
+                kinds.extend(f"soak_{entry[0]}" for entry in SOAK_LABELS)
+    return kinds
+
+
 def _model_meta(model: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any]:
     raw_path = str(model["path"])
     runtime_ref = is_runtime_model_ref(raw_path, cfg, backend_name(cfg))
@@ -314,7 +332,11 @@ def _run_suite(
             )
 
     build_ids: set[str] = set()
-    reporter.run_started(server_name, count_tests(cfg, selected_model, hardware_target))
+    reporter.run_started(
+        server_name,
+        count_tests(cfg, selected_model, hardware_target),
+        planned_kinds(cfg, selected_model, hardware_target),
+    )
 
     for model in cfg["models"]:
         if selected_model and model["name"].lower() != selected_model.lower():

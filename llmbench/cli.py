@@ -800,16 +800,27 @@ def main(argv: list[str] | None = None) -> int:
                 return 0
             return _print_doctor(data)
 
+        reporter = make_reporter(force_plain=args.plain)
         with _performance_mode(cfg, args.no_performance_mode):
-            out = run_suite(
-                cfg,
-                selected_model=args.model,
-                skip_endpoint=args.skip_endpoint,
-                reporter=make_reporter(force_plain=args.plain),
-                hardware_target=args.hardware,
-                plain=args.plain,
-                collect_memory_bandwidth=args.collect_memory_bandwidth,
-            )
+            try:
+                out = run_suite(
+                    cfg,
+                    selected_model=args.model,
+                    skip_endpoint=args.skip_endpoint,
+                    reporter=reporter,
+                    hardware_target=args.hardware,
+                    plain=args.plain,
+                    collect_memory_bandwidth=args.collect_memory_bandwidth,
+                )
+            except KeyboardInterrupt:
+                abort = getattr(reporter, "abort", None)
+                if callable(abort):
+                    abort()
+                print(
+                    "\n" + _("Benchmark durch Benutzer abgebrochen (Strg+C). Der Lauf ist unvollstaendig."),
+                    file=sys.stderr,
+                )
+                return 130
             print(f"\nBenchmark abgeschlossen: {out}")
             pdf = out / "report.pdf"
             if pdf.exists():

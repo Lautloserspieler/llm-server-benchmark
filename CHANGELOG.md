@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+### Fortschrittsanzeige und Download-Ausgabe (#209)
+
+- Statuszeile waehrend des Benchmarks neu aufgebaut: `[6/18]`, Gesamtbalken mit Prozent, verstaendliche Phase statt der llama-bench-Rohmeldung (`Messung 9/12 · Durchlauf 1/10`), Laufzeit, Restzeit und Telemetrie. Bei schmalem Terminal entfallen zuerst CPU, Temperatur und Leistung; Restzeit und Balken bleiben. Ohne Unicode-Unterstuetzung wird ein ASCII-Balken verwendet.
+- Restzeit genauer: Jeder noch offene Test wird mit der Dauer seiner eigenen Testart gerechnet (bisher wurde die Art des laufenden Tests auf alle offenen angewendet). Juengere Ergebnisse zaehlen staerker, weil spaetere Modelle meist groesser und langsamer sind.
+- Strg+C waehrend eines Laufs beendet den llama-bench-Prozess, entfernt die Statuszeile und meldet den Abbruch mit Exit-Code 130 statt eines Stacktraces.
+- Modell-Download: pro Modell genau eine Leiste mit Modellname, Prozent, Groesse, Geschwindigkeit und Restzeit. Die doppelten Hilfsleisten von huggingface_hub (`Reconstruction complete`, `Fetching N files`) sind ausgeblendet, die Leiste verschwindet nach dem Modell und ueberlagert die Textzeilen nicht mehr. Pro Modell eine Abschlusszeile mit Groesse, Dauer und Geschwindigkeit, Zaehler `[n/N]` nur fuer wirklich zu ladende Modelle. Ohne Terminal werden nur die Textzeilen ausgegeben. Der Download selbst ist unveraendert; alle neuen Texte sind zweisprachig (DE/EN).
+
 ### SGLang: Streaming, Telemetrie und Kontext-Probe (#204)
 
 - `SglangBackend.probe_context` nutzt die generische HTTP-Probe mit Fehlerklassifikation (Kontext ueberschritten, Out-of-Memory, Serverfehler, Verbindung), wie bei vLLM. Streaming (SSE mit Zeit bis zum ersten Token und serverseitigen Tokenzahlen) und die Ressourcen-Telemetrie des Containerprozesses liefert der gemeinsame HTTP-Benchmark-Pfad.

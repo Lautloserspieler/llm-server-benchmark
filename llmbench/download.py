@@ -7,16 +7,19 @@ import json
 import os
 import shutil
 import threading
+import time
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import Any, TypedDict
 
 from rich.filesize import decimal
-from rich.progress import BarColumn, Progress, ProgressColumn, Task, TaskID, TextColumn
+from rich.progress import BarColumn, Progress, ProgressColumn, Task, TaskID
 from rich.text import Text
 
 from . import model_catalog
 from .bootstrap import logical_model_path, shard_info, shard_set_complete
+from .i18n import _
+from .progress import format_duration
 from .utils import safe_name
 
 os.environ["HF_HUB_ENABLE_HF_TRANSFER"] = "0"
@@ -138,6 +141,26 @@ class _AdaptiveAmountColumn(ProgressColumn):
         return Text(f"{completed_count}/{int(task.total)}")
 
 
+class _LabelColumn(ProgressColumn):
+    """Zeigt den Modellnamen der aktuellen Sitzung, sonst die Beschreibung des Tasks."""
+
+    def render(self, task: Task) -> Text:
+        label = str(task.fields.get("label") or task.description)
+        return Text(label, style="bold blue", justify="right")
+
+
+class _AdaptiveEtaColumn(ProgressColumn):
+    """Restzeit nur fuer Byte-Tasks mit bekannter Gesamtgroesse."""
+
+    def render(self, task: Task) -> Text:
+        if str(task.fields.get("unit") or "it") != "B" or not task.total or task.total <= 0:
+            return Text("")
+        remaining = task.time_remaining
+        if remaining is None:
+            return Text(_("Rest --:--"))
+        return Text(_("Rest {dauer}").format(dauer=format_duration(remaining)))
+
+
 class _AdaptiveSpeedColumn(ProgressColumn):
     """Zeigt Downloadgeschwindigkeit nur fuer Byte-Tasks an."""
 
@@ -154,6 +177,12 @@ class RichTqdm:
 
     _global_progress: Progress | None = None
     _lock = threading.RLock()
+    # Pro Modell genau eine sichtbare Byte-Leiste: huggingface_hub meldet dieselben Bytes
+    # als "Download complete" und "Reconstruction complete" und zusaetzlich einen Dateizaehler.
+    _HIDDEN_PREFIXES = ("Reconstruction", "Fetching")
+    _model_label: str | None = None
+    _model_started: float | None = None
+    _labelled = False
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         from llmbench.utils import console
@@ -172,22 +201,34 @@ class RichTqdm:
         with self._lock:
             if RichTqdm._global_progress is None:
                 RichTqdm._global_progress = Progress(
-                    TextColumn("[bold blue]{task.description}", justify="right"),
+                    _LabelColumn(),
                     BarColumn(bar_width=None),
                     _AdaptivePercentColumn(),
                     "•",
                     _AdaptiveAmountColumn(),
                     "•",
                     _AdaptiveSpeedColumn(),
+                    _AdaptiveEtaColumn(),
                     console=console,
+                    # Die Leiste verschwindet nach dem Modell; ohne Terminal (Umleitung,
+                    # CI) wird gar nichts gezeichnet, es bleibt bei den Textzeilen.
+                    transient=True,
+                    disable=not console.is_terminal,
                 )
                 RichTqdm._global_progress.start()
 
+            visible = not self.desc.startswith(self._HIDDEN_PREFIXES)
+            label = None
+            if visible and self.unit == "B" and RichTqdm._model_label and not RichTqdm._labelled:
+                label = RichTqdm._model_label
+                RichTqdm._labelled = True
             self.task_id = RichTqdm._global_progress.add_task(
                 self.desc,
                 total=self._display_total(self._total),
                 completed=int(self.n),
+                visible=visible,
                 unit=self.unit,
+                label=label,
             )
 
     @staticmethod
@@ -290,6 +331,35 @@ class RichTqdm:
     @classmethod
     def set_lock(cls, lock: threading.RLock) -> None:
         cls._lock = lock
+
+    @classmethod
+    def begin_model(cls, label: str) -> None:
+        """Neue Sitzung fuer ein Modell: eigene Leiste, Modellname als Beschriftung."""
+        cls.close_all()
+        with cls._lock:
+            cls._model_label = label
+            cls._model_started = time.perf_counter()
+            cls._labelled = False
+
+    @classmethod
+    def end_model(cls) -> dict[str, float]:
+        """Beendet die Sitzung und liefert die geladenen Bytes und die Dauer in Sekunden."""
+        with cls._lock:
+            progress = cls._global_progress
+            loaded = 0.0
+            if progress is not None:
+                loaded = sum(
+                    float(task.completed)
+                    for task in progress.tasks
+                    if task.visible and str(task.fields.get("unit") or "it") == "B"
+                )
+            started = cls._model_started
+            seconds = (time.perf_counter() - started) if started is not None else 0.0
+            cls._model_label = None
+            cls._model_started = None
+            cls._labelled = False
+        cls.close_all()
+        return {"bytes": loaded, "seconds": seconds}
 
     @classmethod
     def close_all(cls) -> None:
@@ -446,6 +516,18 @@ def _warn_free_space(out_dir: Path, missing: list[tuple[str, ModelConfig]]) -> N
         )
 
 
+def _download_detail(stats: dict[str, float]) -> str:
+    """Kurzinfo ``(1.0 GB, 00:23, 44.1 MB/s)`` zu einem fertigen Download, leer bei Cache-Treffern."""
+    loaded = int(stats.get("bytes") or 0)
+    seconds = float(stats.get("seconds") or 0.0)
+    if loaded <= 0:
+        return ""
+    parts = [decimal(loaded), format_duration(seconds)]
+    if seconds >= 1.0:
+        parts.append(f"{decimal(int(loaded / seconds))}/s")
+    return " (" + ", ".join(parts) + ")"
+
+
 def download_models(
     models_dir: str | Path,
     suite: str = "small",
@@ -484,16 +566,26 @@ def download_models(
     )
 
     failures: list[str] = []
+    to_load = len(missing_before)
+    position = 0
     try:
         for name, config in target_models.items():
             existing = find_downloaded_model(out_dir, config)
             if existing is not None:
-                print_msg(f"[OK] {name} bereits vorhanden: {existing}", style="green")
+                print_msg(_("[OK] {name} bereits vorhanden: {path}").format(name=name, path=existing), style="green")
                 continue
 
-            print_msg(f"\n[cyan]Lade {name} ({config['repo_id']})...[/cyan]")
+            position += 1
+            print_msg(
+                "\n[cyan]"
+                + _("[{index}/{total}] Lade {name} ({repo}) ...").format(
+                    index=position, total=to_load, name=name, repo=config["repo_id"]
+                )
+                + "[/cyan]"
+            )
             target_dir = out_dir / safe_name(name)
             target_dir.mkdir(parents=True, exist_ok=True)
+            RichTqdm.begin_model(name)
             try:
                 snapshot_download(
                     repo_id=config["repo_id"],
@@ -503,14 +595,21 @@ def download_models(
                     token=token,
                     tqdm_class=RichTqdm,
                 )
+                stats = RichTqdm.end_model()
                 found = find_downloaded_model(out_dir, config)
                 if found is None:
                     raise RuntimeError(
                         "Download endete ohne ein vollstaendiges passendes GGUF-Modell; "
                         "bei Shard-Modellen muessen alle Teile vorhanden sein."
                     )
-                print_msg(f"[OK] {name} ist bereit: {found}", style="bold green")
+                print_msg(
+                    _("[OK] {name} ist bereit{detail}: {path}").format(
+                        name=name, detail=_download_detail(stats), path=found
+                    ),
+                    style="bold green",
+                )
             except Exception as exc:
+                stats = RichTqdm.end_model()
                 # huggingface_hub/Xet kann erst nach einem vollstaendig
                 # rekonstruierten Download beim Aktualisieren der Progress-Bar
                 # scheitern. In diesem Fall darf ein bereits gueltiges lokales
@@ -518,19 +617,22 @@ def download_models(
                 recovered = find_downloaded_model(out_dir, config)
                 if recovered is not None:
                     print_msg(
-                        f"[OK] {name} wurde vollstaendig geladen und lokal erkannt: {recovered}",
+                        _("[OK] {name} wurde vollstaendig geladen und lokal erkannt{detail}: {path}").format(
+                            name=name, detail=_download_detail(stats), path=recovered
+                        ),
                         style="bold green",
                     )
                     print_msg(
-                        f"Hinweis: Der Downloader meldete danach nur noch einen "
-                        f"Fortschritts-/Abschlussfehler: {exc}",
+                        _("Hinweis: Der Downloader meldete danach nur noch einen Fortschritts-/Abschlussfehler: {exc}").format(
+                            exc=exc
+                        ),
                         style="yellow",
                     )
                     continue
 
                 message = f"{name}: {exc}"
                 failures.append(message)
-                print_err(f"Fehler beim Herunterladen von {message}")
+                print_err(_("Fehler beim Herunterladen von {message}").format(message=message))
     finally:
         RichTqdm.close_all()
 

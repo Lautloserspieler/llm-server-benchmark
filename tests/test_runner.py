@@ -8,7 +8,7 @@ from llmbench.backends.base import BenchmarkBackend
 from llmbench.backends.capabilities import BackendCapabilities
 from llmbench.backends.llama_cpp import LlamaCppBackend
 from llmbench.config import DEFAULT_OLLAMA_IMAGE, DEFAULT_VLLM_IMAGE
-from llmbench.runner import BENCH_KINDS, SOAK_LABELS, _resolve_endpoint_profile, _tool_info, count_tests, filter_profiles_by_hardware, run_suite
+from llmbench.runner import BENCH_KINDS, SOAK_LABELS, _resolve_endpoint_profile, _tool_info, count_tests, filter_profiles_by_hardware, planned_kinds, run_suite
 from llmbench.tuner import TuneSelection, tune_gpu_layers, tune_gpu_layers_selection
 
 
@@ -601,3 +601,18 @@ def test_retired_tgi_is_rejected_without_docker_access(factory, monkeypatch):
     monkeypatch.setattr("llmbench.docker_backend.image_digest", lambda *_args: pytest.fail("must reject before Docker"))
     with pytest.raises(ValueError, match="Unbekanntes Backend.*tgi"):
         factory({"tools": {"backend": "tgi", "tgi_image": "old-image:1"}})
+
+
+def test_planned_kinds_matches_count_tests_and_order():
+    models = [
+        {"name": "A", "profiles": [{"name": "Full-GPU", "gpu_layers": -1}, {"name": "CPU-Only", "gpu_layers": 0}]},
+        {"name": "B", "profiles": [{"name": "Full-GPU", "gpu_layers": -1}]},
+    ]
+    cfg = _cfg(models)
+    kinds = planned_kinds(cfg)
+    assert len(kinds) == count_tests(cfg)
+    assert kinds[: 2 * len(BENCH_KINDS)] == list(BENCH_KINDS) * 2
+    assert kinds[2 * len(BENCH_KINDS): 2 * len(BENCH_KINDS) + len(SOAK_LABELS)] == [f"soak_{label}" for label, _ in SOAK_LABELS]
+    assert kinds[-len(BENCH_KINDS):] == list(BENCH_KINDS)
+    assert planned_kinds(cfg, selected_model="b") == list(BENCH_KINDS)
+    assert len(planned_kinds(cfg, hardware_target="gpu")) == count_tests(cfg, hardware_target="gpu")

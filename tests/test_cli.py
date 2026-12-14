@@ -227,6 +227,23 @@ def test_main_run_passes_hardware_and_memory_bandwidth_choices_to_run_suite(tmp_
     assert captured["collect_memory_bandwidth"] is True
 
 
+def test_main_run_handles_ctrl_c_with_a_clean_message_and_exit_130(tmp_path: Path, monkeypatch, capsys):
+    config_path = tmp_path / "benchmark.yaml"
+    config_path.write_text(
+        "models:\n  - name: M\n    path: model.gguf\n    profiles:\n      - name: GPU\n        gpu_layers: -1\n",
+        encoding="utf-8",
+    )
+
+    def _interrupted(_cfg, **_kwargs):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr("llmbench.cli.run_suite", _interrupted)
+    rc = main(["run", "--config", str(config_path), "--plain"])
+    err = capsys.readouterr().err
+    assert rc == 130
+    assert "abgebrochen" in err and "Traceback" not in err
+
+
 def test_main_doctor_json_reports_status(tmp_path: Path, monkeypatch, capsys):
     config_path = tmp_path / "benchmark.yaml"
     config_path.write_text(

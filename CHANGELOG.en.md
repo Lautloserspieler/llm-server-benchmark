@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### Deterministic load scheduler (#198)
+
+- New module `llmbench/load_scheduler.py`: closed-loop concurrency, constant arrival rate and Poisson arrivals with a mandatory seed (`random.Random(seed)`; the same seed yields the same plan). The seed and all parameters are recorded as provenance. Timestamps (`scheduled_at`, `sent_at`, `completed_at`, `error_at`) use the field names of `request_metrics.RequestTrace`.
+- Bounded queue and concurrency with backpressure; missed arrivals are reported instead of swallowed. Load-generator overload (`client_concurrency_limit`, `dispatcher_late`, `arrivals_missed`) is flagged as `generator_saturated` and never counted as an engine failure.
+- Not yet wired into runner, CLI or reports; tests run deterministically on a virtual clock.
+
 ### SGLang backend skeleton (#203)
 
 - New module `llmbench/backends/sglang.py` (preview): container lifecycle, model mount, health check and OpenAI-compatible load test, modeled on the vLLM backend. The image is pinned by tag and digest (`lmsysorg/sglang`); launch flags come from the SGLang documentation and are not yet verified on hardware.

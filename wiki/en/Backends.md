@@ -32,10 +32,7 @@ in the [v1.7.0 record](https://github.com/Lautloserspieler/llm-server-benchmark/
 
 ## TGI and SGLang
 
-[Decision #167](https://github.com/Lautloserspieler/llm-server-benchmark/issues/167)
-discontinues TGI, including legacy maintenance. Its unvalidated adapter is still
-present pending removal, planned for 1.8.0. SGLang beta is planned for 1.8.0 and
-full integration/stability validation for 1.9.0; no SGLang adapter is available yet.
+TGI was removed in v1.7.0 under [#167](https://github.com/Lautloserspieler/llm-server-benchmark/issues/167), including legacy support. The maintainer cited insufficient performance, reliability and maintainability. Existing `tools.backend: tgi` configurations are rejected; select llama.cpp, vLLM or Ollama and choose the matching model reference/profile. SGLang beta is planned for v1.8.0 and is not selectable yet. Historical TGI results remain readable. Previously downloaded Docker images and model volumes are left on disk; remove them explicitly with Docker if no longer needed.
 
 ## Build identity
 

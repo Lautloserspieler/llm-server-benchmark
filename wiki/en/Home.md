@@ -41,7 +41,6 @@ llmbench records more than tokens per second. It stores the surrounding test con
 | llama.cpp | supported | native |
 | vLLM | supported | Docker |
 | Ollama | supported (1.6.5) | Docker |
-| TGI | being discontinued; retained adapter, not validated | Docker |
 | SGLang | planned replacement for TGI; no adapter yet | Docker (planned) |
 
 See the [qualification record](https://github.com/Lautloserspieler/llm-server-benchmark/blob/main/docs/validation/v1.7.0-qualification.md)

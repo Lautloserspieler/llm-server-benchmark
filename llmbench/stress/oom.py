@@ -52,7 +52,7 @@ def _cleanup_failed_start(backend: Any, name: str, proc: Any) -> None:
     """Stop whatever a failed start left behind.
 
     ``start_server`` may raise after ``docker run`` succeeded, so ``proc`` is
-    still None while the container lives. Container backends (vLLM/TGI/Ollama)
+    still None while the container lives. Container backends (vLLM/Ollama)
     fall back to their own container name when given None; llama.cpp has no
     process without a handle, so there is nothing to stop.
     """
@@ -215,16 +215,17 @@ async def run_oom_stress(
             results.append(result)
             if probe["ok"]:
                 measured = probe.get("actual_prompt_tokens")
-                if measured:
-                    max_stable = max(max_stable, int(measured))
-                elif name == "llama_cpp":
+                verified_count = measured if type(measured) is int and measured > 0 and not probe.get("actual_unverified") else None
+                if verified_count is not None:
+                    max_stable = max(max_stable, verified_count)
+                elif name == "llama_cpp" and not probe.get("actual_unverified"):
                     # Legacy text path: llama.cpp's /tokenize may fail; keep the
                     # historical fallback to the target level there.
                     max_stable = max(max_stable, level)
                 else:
                     # HTTP backends: only a measured token count counts as verified.
                     unverified_ok = True
-                actual = measured or _("unbekannt")
+                actual = verified_count if verified_count is not None else _("unbekannt")
                 print_msg(
                     "[OK] "
                     + _("Ziel {level}, tatsaechlich tokenisiert: {actual}").format(

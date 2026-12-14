@@ -139,15 +139,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          llmbench --version
-          llmbench --help
-          for command in \
-            setup init doctor run bootstrap \
-            install-llama-cpp install-backend uninstall-backend \
-            compare export download \
-            stress-ttft stress-multitenant stress-oom stress-quant
-          do
-            llmbench "$command" --help >/dev/null
+          for language in de en; do
+            export LLMBENCH_LANG="$language"
+            llmbench --version
+            llmbench --help >/dev/null
+            for command in setup select-backend select-models init doctor run bootstrap install-llama-cpp install-backend uninstall-backend compare export community-settings community-export community-validate download stress-ttft stress-multitenant stress-oom stress-quant performance; do
+              llmbench "$command" --help >/dev/null
+            done
           done
 
   cli-windows:
@@ -173,11 +171,13 @@ jobs:
           python -m venv "$RUNNER_TEMP/llmbench-wheel-test"
           "$RUNNER_TEMP/llmbench-wheel-test/Scripts/python.exe" -m pip install dist/*.whl
           cd "$RUNNER_TEMP"
-          "$RUNNER_TEMP/llmbench-wheel-test/Scripts/llmbench.exe" --version
-          "$RUNNER_TEMP/llmbench-wheel-test/Scripts/llmbench.exe" --help >/dev/null
-          for command in setup init doctor run bootstrap install-llama-cpp install-backend uninstall-backend compare export download stress-ttft stress-multitenant stress-oom stress-quant
-          do
-            "$RUNNER_TEMP/llmbench-wheel-test/Scripts/llmbench.exe" "$command" --help >/dev/null
+          for language in de en; do
+            export LLMBENCH_LANG="$language"
+            "$RUNNER_TEMP/llmbench-wheel-test/Scripts/llmbench.exe" --version
+            "$RUNNER_TEMP/llmbench-wheel-test/Scripts/llmbench.exe" --help >/dev/null
+            for command in setup select-backend select-models init doctor run bootstrap install-llama-cpp install-backend uninstall-backend compare export community-settings community-export community-validate download stress-ttft stress-multitenant stress-oom stress-quant performance; do
+              "$RUNNER_TEMP/llmbench-wheel-test/Scripts/llmbench.exe" "$command" --help >/dev/null
+            done
           done
           "$RUNNER_TEMP/llmbench-wheel-test/Scripts/python.exe" -m pip check
 
@@ -354,6 +354,12 @@ jobs:
           /tmp/llmbench-wheel-test/bin/python -m pip install --upgrade pip
           /tmp/llmbench-wheel-test/bin/pip install dist/*.whl
           cd /tmp
-          /tmp/llmbench-wheel-test/bin/llmbench --version
-          /tmp/llmbench-wheel-test/bin/llmbench --help >/dev/null
+          for language in de en; do
+            export LLMBENCH_LANG="$language"
+            /tmp/llmbench-wheel-test/bin/llmbench --version
+            /tmp/llmbench-wheel-test/bin/llmbench --help >/dev/null
+            for command in setup select-backend select-models init doctor run bootstrap install-llama-cpp install-backend uninstall-backend compare export community-settings community-export community-validate download stress-ttft stress-multitenant stress-oom stress-quant performance; do
+              /tmp/llmbench-wheel-test/bin/llmbench "$command" --help >/dev/null
+            done
+          done
           /tmp/llmbench-wheel-test/bin/python -m pip check

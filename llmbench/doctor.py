@@ -87,7 +87,7 @@ def check_model_reference(backend: str, raw_path: str, exists: bool) -> dict[str
                     "wie `qwen3:8b` oder eine lokale GGUF-Datei. `llmbench setup` waehlt das passende Modell."
                 ),
             }
-    elif backend in {"vllm", "tgi"} and _looks_like_ollama_tag(value) and not exists:
+    elif backend == "vllm" and _looks_like_ollama_tag(value) and not exists:
         return {
             "level": "error",
             "message": (

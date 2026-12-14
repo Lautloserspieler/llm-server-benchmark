@@ -52,7 +52,6 @@ def test_default_soak_thread_partition_is_enabled():
     assert soak["cpu_concurrency"] == 1
 
 
-
 def test_validation_accepts_valid_config():
     assert validate_config(_valid_cfg()) == []
 
@@ -171,12 +170,6 @@ def test_tools_vllm_image_has_default():
     assert DEFAULT_CONFIG["tools"]["vllm_image"] == DEFAULT_VLLM_IMAGE
 
 
-def test_tools_tgi_image_has_default():
-    from llmbench.backend_setup import DEFAULT_TGI_IMAGE
-
-    assert DEFAULT_CONFIG["tools"]["tgi_image"] == DEFAULT_TGI_IMAGE
-
-
 def test_tools_ollama_image_has_default():
     from llmbench.backend_setup import DEFAULT_OLLAMA_IMAGE
 
@@ -186,7 +179,6 @@ def test_tools_ollama_image_has_default():
 def test_backend_image_defaults_are_digest_pinned():
     images = (
         DEFAULT_CONFIG["tools"]["vllm_image"],
-        DEFAULT_CONFIG["tools"]["tgi_image"],
         DEFAULT_CONFIG["tools"]["ollama_image"],
     )
 
@@ -196,7 +188,7 @@ def test_backend_image_defaults_are_digest_pinned():
 
 
 def test_validation_accepts_known_backends():
-    for name in ("llama_cpp", "vllm", "tgi", "ollama"):
+    for name in ("llama_cpp", "vllm", "ollama"):
         cfg = _valid_cfg(tools={"backend": name})
         assert validate_config(cfg) == [], name
 
@@ -215,11 +207,6 @@ def test_validation_rejects_backend_typo():
 
 def test_vllm_image_is_overridable():
     cfg = _valid_cfg(tools={"backend": "vllm", "vllm_image": "vllm/vllm-openai:v0.6.0"})
-    assert validate_config(cfg) == []
-
-
-def test_tgi_image_is_overridable():
-    cfg = _valid_cfg(tools={"backend": "tgi", "tgi_image": "ghcr.io/huggingface/text-generation-inference:2.0.0"})
     assert validate_config(cfg) == []
 
 
@@ -253,32 +240,6 @@ def test_profile_vllm_fields_are_optional_for_llama_cpp():
     assert profile.quantization is None
     assert profile.gpu_memory_utilization is None
     assert profile.dtype is None
-
-
-# ------------------------------------------------------- TGI-Profilfelder
-
-def test_profile_accepts_tgi_passthrough_fields():
-    cfg = _valid_cfg(
-        tools={"backend": "tgi"},
-        models=[{
-            "name": "M", "path": "x", "profiles": [{
-                "name": "TGI", "gpu_layers": -1,
-                "tensor_parallel_size": 2, "quantization": "eetq",
-                "dtype": "float16", "max_input_length": 4096,
-                "max_total_tokens": 8192,
-            }],
-        }],
-    )
-    assert validate_config(cfg) == []
-
-
-def test_profile_tgi_fields_are_optional_for_llama_cpp():
-    """llama.cpp-Profile lassen die neuen TGI-Felder ebenfalls weg."""
-    from llmbench.config import ProfileConfig
-
-    profile = ProfileConfig(name="Full-GPU", gpu_layers=-1)
-    assert profile.max_input_length is None
-    assert profile.max_total_tokens is None
 
 
 # ------------------------------------------------------- Ollama-Profilfelder
@@ -352,3 +313,13 @@ def test_load_config_consumes_only_matching_bootstrap_default_marker(tmp_path):
         ("M", "GPU"): "defaulted",
         ("M", "Manual"): "requested",
     }
+
+
+def test_retired_tgi_configuration_is_rejected_before_execution(tmp_path):
+    from llmbench.config import load_config
+
+    path = tmp_path / "benchmark.yaml"
+    path.write_text("tools:\n  backend: tgi\n  tgi_image: old-image:1\n", encoding="utf-8")
+    errors = validate_config(load_config(path))
+    assert any("tools.backend" in error and "tgi" in error for error in errors)
+    assert "tgi_image" not in DEFAULT_CONFIG["tools"]

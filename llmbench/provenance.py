@@ -7,6 +7,7 @@ from typing import Any
 from . import gpu_backend
 from .i18n import _
 
+# Includes TGI only for reading historical result files; no runtime adapter.
 CONTAINER_BACKENDS = ("ollama", "vllm", "tgi")
 
 

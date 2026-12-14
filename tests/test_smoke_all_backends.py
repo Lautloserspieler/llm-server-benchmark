@@ -114,7 +114,7 @@ def test_existing_gguf_needs_no_download(tmp_path, monkeypatch):
         script._smallest_catalog_gguf({"_smoke_gguf": str(tmp_path / "missing.gguf")})
 
 
-@pytest.mark.parametrize("name", ("llama_cpp", "ollama", "vllm", "tgi"))
+@pytest.mark.parametrize("name", ("llama_cpp", "ollama", "vllm"))
 def test_success_uses_real_http_client_and_cleans_up(harness, name):
     h = harness
     phases = []
@@ -224,7 +224,7 @@ def test_cleanup_failure_is_reported_even_after_success(harness, monkeypatch):
         raise RuntimeError("container remains")
 
     monkeypatch.setattr(h.script.docker_backend, "verify_container_removed", remains)
-    row = h.script.run_one(h.cfg, "tgi", h.out)
+    row = h.script.run_one(h.cfg, "vllm", h.out)
     assert row["status"] == "failed"
     assert row["phase"] == "cleanup"
     assert "container remains" in row["cleanup_error"]
@@ -276,7 +276,7 @@ def test_interrupt_cleans_up_and_reports_aborted(harness, monkeypatch):
 def test_skipped_backend_has_duration_and_never_starts(harness, monkeypatch):
     h = harness
     monkeypatch.setattr(h.script, "_prerequisite", lambda *_args, **_kwargs: "not installed")
-    row = h.script.run_one(h.cfg, "tgi", h.out)
+    row = h.script.run_one(h.cfg, "vllm", h.out)
     assert row["status"] == "skipped"
     assert row["seconds"] >= 0
     assert row["log"] is None
@@ -432,8 +432,6 @@ def test_vllm_smoke_reserves_less_memory_without_cuda_graphs():
     assert "--max-num-seqs" in profile["additional_args"]
     _, custom = script._case({"_smoke_gpu_memory_utilization": 0.35}, "vllm")
     assert custom["gpu_memory_utilization"] == 0.35
-    _, tgi = script._case({}, "tgi")
-    assert "--enforce-eager" not in tgi["additional_args"]
 
 
 def test_container_name_is_shown_before_start(harness):
@@ -481,9 +479,9 @@ def test_missing_docker_backend_is_prepared_automatically(tmp_path, monkeypatch)
     script = _script()
     calls = []
     monkeypatch.setattr(script.backend_setup, "ensure_backend", lambda *args, **_kwargs: calls.append(args))
-    cfg = {"_config_dir": str(tmp_path), "tools": {"tgi_image": "test-tgi"}}
-    script._prepare_backend(cfg, "tgi", lambda _message: None)
-    assert calls == [("tgi", tmp_path, "test-tgi")]
+    cfg = {"_config_dir": str(tmp_path), "tools": {"vllm_image": "test-vllm"}}
+    script._prepare_backend(cfg, "vllm", lambda _message: None)
+    assert calls == [("vllm", tmp_path, "test-vllm")]
 
 
 def test_missing_native_backend_is_installed_and_paths_are_used(tmp_path, monkeypatch):
@@ -525,7 +523,7 @@ def test_install_failure_is_recorded_and_not_reported_as_skip(harness, monkeypat
         raise RuntimeError("image pull failed")
 
     monkeypatch.setattr(h.script, "_prepare_backend", fail)
-    row = h.script.run_one(h.cfg, "tgi", h.out)
+    row = h.script.run_one(h.cfg, "vllm", h.out)
     assert row["status"] == "failed"
     assert row["phase"] == "setup"
     assert "image pull failed" in row["detail"]
@@ -594,21 +592,6 @@ def test_existing_cpu_binary_is_replaced_by_gpu_setup(tmp_path, monkeypatch):
     assert cfg["tools"]["llama_server"] != str(server)
 
 
-def test_tgi_smoke_bounds_warmup_and_memory():
-    script = _script()
-    _, profile = script._case({}, "tgi")
-    assert profile["max_input_length"] == 128
-    assert profile["max_total_tokens"] == 256
-    assert profile["container_memory_gib"] == 12
-    assert profile["compilation_jobs"] == 1
-    assert profile["tgi_attention"] == "torch"
-    args = profile["additional_args"]
-    for flag, value in (("--max-concurrent-requests", "1"), ("--max-batch-size", "1"),
-                        ("--max-batch-prefill-tokens", "256"), ("--max-batch-total-tokens", "256"),
-                        ("--cuda-graphs", "0"), ("--cuda-memory-fraction", "0.5")):
-        assert args[args.index(flag) + 1] == value
-
-
 def test_startup_failure_summary_does_not_dump_ansi_config(harness, monkeypatch):
     h = harness
 
@@ -616,7 +599,7 @@ def test_startup_failure_summary_does_not_dump_ansi_config(harness, monkeypatch)
         raise RuntimeError("Container exited, OOMKilled=true\n\x1b[32mArgs {\n" + "long configuration\n" * 100)
 
     monkeypatch.setattr(h.backend, "wait_health", fail)
-    row = h.script.run_one(h.cfg, "tgi", h.out)
+    row = h.script.run_one(h.cfg, "vllm", h.out)
     assert row["status"] == "failed"
     assert "Arbeitsspeichermangel" in row["detail"]
     assert "Args" not in row["detail"]

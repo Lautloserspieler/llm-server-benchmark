@@ -371,7 +371,7 @@ def bootstrap_config(
             continue
 
         if _is_runtime_reference(str(value), root):
-            # Ollama-/vLLM-/TGI-Referenzen wie 'gemma3:1b' sind keine Dateien und
+            # Ollama-/vLLM-Referenzen wie 'gemma3:1b' sind keine Dateien und
             # duerfen nicht zu einem Pfad unter dem Projektordner umgeschrieben werden.
             existing.append(model)
             if model.get("name"):

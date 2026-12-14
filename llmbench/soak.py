@@ -14,6 +14,7 @@ from typing import Any
 
 import httpx
 
+from .i18n import _
 from .capacity import CapacityLimitError
 from .monitor import ResourceMonitor, strip_samples
 from .utils import ensure_dir, utc_now_iso, write_json
@@ -316,6 +317,10 @@ def run_soak_test(
         cpu_profile, gpu_profile, soak_cfg
     )
     result: dict[str, Any]
+    monitor: ResourceMonitor | None = None
+    telemetry: dict[str, Any] = {}
+    failed_result: dict[str, Any] | None = None
+    cleanup_errors: list[str] = []
     try:
         cpu_endpoint_cfg = {
             "base_url": cpu_url,
@@ -367,35 +372,41 @@ def run_soak_test(
             )
         )
         wall = time.perf_counter() - started
-        telemetry = monitor.stop()
     except CapacityLimitError as exc:
-        result = {
-            "kind": "soak",
-            "label": label,
-            "status": "skipped_capacity",
-            "error": str(exc),
-            "started_at": started_at,
-            "duration_seconds": time.perf_counter() - started,
-        }
-        write_json(log_dir / "raw_soak.json", result)
-        return result
+        failed_result = {"kind": "soak", "label": label, "status": "skipped_capacity", "error": str(exc)}
     except Exception as exc:
-        result = {
-            "kind": "soak",
-            "label": label,
-            "status": "failed",
-            "error": str(exc),
-            "traceback": traceback.format_exc(),
-            "started_at": started_at,
-            "duration_seconds": time.perf_counter() - started,
-        }
-        write_json(log_dir / "raw_soak.json", result)
-        return result
+        failed_result = {"kind": "soak", "label": label, "status": "failed", "error": str(exc),
+                         "traceback": traceback.format_exc()}
+    except BaseException:
+        # Preserve interruption evidence while keeping Ctrl+C/cancellation
+        # semantics: cleanup and persistence run before propagating it.
+        failed_result = {"kind": "soak", "label": label, "status": "aborted",
+                         "error": _("Dauerlasttest abgebrochen.")}
+        raise
     finally:
-        if gpu_proc is not None:
-            backend.stop_server(gpu_proc)
-        if cpu_proc is not None:
-            backend.stop_server(cpu_proc)
+        if monitor is not None:
+            try:
+                telemetry = monitor.stop()
+            except Exception as exc:
+                cleanup_errors.append(f"monitor: {exc}")
+        # A failed GPU cleanup must not prevent CPU cleanup (or vice versa).
+        for name, process in (("gpu", gpu_proc), ("cpu", cpu_proc)):
+            if process is not None:
+                try:
+                    backend.stop_server(process)
+                except Exception as exc:
+                    cleanup_errors.append(f"{name}: {exc}")
+        if failed_result is not None:
+            failed_result.update(started_at=started_at, duration_seconds=time.perf_counter() - started,
+                                 requested_duration_seconds=duration_seconds, telemetry=telemetry)
+            if cleanup_errors:
+                failed_result["cleanup_errors"] = cleanup_errors
+                if failed_result["status"] != "aborted":
+                    failed_result["status"] = "failed"
+            write_json(log_dir / "raw_soak.json", failed_result)
+
+    if failed_result is not None:
+        return {**failed_result, "telemetry": strip_samples(telemetry)}
 
     drop_fraction = float(soak_cfg.get("throttle_tps_drop_fraction", 0.15))
     cpu_summary = _summarize_load(cpu_results, float(duration_seconds), drop_fraction)
@@ -427,6 +438,10 @@ def run_soak_test(
     }
     if error:
         result["error"] = error
+    if cleanup_errors:
+        result["status"] = "failed"
+        result["cleanup_errors"] = cleanup_errors
+        result["error"] = _("Fehler beim Aufraeumen des Dauerlasttests.")
     write_json(log_dir / "raw_soak.json", {**result, "telemetry": telemetry})
     return result
 

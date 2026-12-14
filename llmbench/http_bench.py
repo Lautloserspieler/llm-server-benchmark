@@ -1,7 +1,7 @@
 """HTTP-basierte Bench-Engine - das Gegenstueck zu ``llama_bench.py``.
 
 llama.cpp bringt mit ``llama-bench`` ein eigenes Messwerkzeug mit. vLLM (und
-spaeter Ollama/TGI) haben das nicht: dort existiert nur ein HTTP-Server. Die
+Ollama) haben das nicht: dort existiert nur ein HTTP-Server. Die
 pp/tg/long-context-Werte werden deshalb hier ueber kalibrierte Einzelrequests
 gegen den bereits laufenden Server gemessen und im gleichen Zeilenformat
 ausgegeben, das ``llama_bench.flatten_bench_rows()`` erwartet - damit

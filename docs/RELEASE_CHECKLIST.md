@@ -90,13 +90,10 @@ Before publishing a release or public demo:
 - [ ] v1.7.0 only: the evidence list in [`docs/validation/v1.7.0-qualification.md`](validation/v1.7.0-qualification.md) is filled in with real measurement records (no ticks without hardware evidence)
 - [ ] v1.7.0 scope is llama.cpp, vLLM and Ollama; obsolete TGI validation/dependency entries in #116/#120/#124 are reconciled with #167
 - [ ] Required Ollama version/context/CPU/GPU combinations and five independent reference repeats have inspectable results
-- [ ] The 8-hour soak has attached result/telemetry/cleanup artifacts; a maintainer statement alone is distinguished from an inspectable record
+- [ ] The user-approved qualification duration and early-stop decision are recorded with actual duration, telemetry and cleanup evidence; a shorter run is never counted as four/eight hours
 - [ ] Unavailable AMD/Intel hardware is explicitly marked untested; implemented providers and green CI are not advertised as hardware qualification
 
-TGI removal and SGLang beta are planned for 1.8.0, with full SGLang integration
-and stability validation planned for 1.9.0. SGLang is not selectable yet and is not
-part of the 1.7.0 acceptance matrix. The current smoke default still includes TGI;
-select the active backends explicitly:
+TGI is removed in 1.7.0. SGLang beta remains planned for 1.8.0, with full integration and stability validation planned for 1.9.0; it is not selectable in 1.7.0. Smoke tests default to the active llama.cpp, Ollama and vLLM adapters. Explicit selection is also supported:
 
 ```bash
 python scripts/smoke_all_backends.py --backends llama_cpp ollama vllm --cycles 10 --device gpu --output results/qualification/cycles

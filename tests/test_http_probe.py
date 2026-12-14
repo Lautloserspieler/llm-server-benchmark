@@ -1,4 +1,4 @@
-"""Generischer HTTP-Kontext-/OOM-Probe fuer vLLM, TGI und Ollama.
+"""Generischer HTTP-Kontext-/OOM-Probe fuer vLLM und Ollama.
 
 Alle Tests laufen gegen einen echten lokalen HTTP-Server in einem Thread
 (127.0.0.1, freier Port) statt gegen Mocks der HTTP-Bibliothek. Damit werden
@@ -32,12 +32,10 @@ from llmbench.backends.http_probe import (
     probe_context_http,
 )
 from llmbench.backends.ollama import OllamaBackend
-from llmbench.backends.tgi import TgiBackend
 from llmbench.backends.vllm import VllmBackend
 from llmbench.http_bench import API_STYLE_OLLAMA_NATIVE, API_STYLE_OPENAI_COMPLETIONS
 from llmbench.stress import oom
 
-TGI_IMAGE = "ghcr.io/huggingface/text-generation-inference:latest"
 OLLAMA_IMAGE = "ollama/ollama:latest"
 VLLM_IMAGE = "vllm/vllm-openai:latest"
 
@@ -189,7 +187,7 @@ def test_classify_failure_transport_errors():
     assert classify_failure(None, "reset", httpx.RemoteProtocolError("closed")) == CATEGORY_CONNECTION
 
 
-# ------------------------------------------------- OpenAI-Stil (vLLM / TGI)
+# ------------------------------------------------- OpenAI-Stil (OpenAI)
 
 
 def test_openai_probe_ok_uses_discovered_model_and_server_token_count(server):
@@ -238,8 +236,8 @@ def test_openai_probe_sends_api_key(server):
     assert seen["auth"] == "Bearer secret"
 
 
-def test_tgi_validation_error_is_context_exceeded(server):
-    """TGI antwortet 422 mit 'Input validation error', wenn max-input-tokens ueberschritten wird."""
+def test_vllm_validation_error_is_context_exceeded(server):
+    """Ein OpenAI-kompatibler Server antwortet 422 mit 'Input validation error', wenn max-input-tokens ueberschritten wird."""
     server.routes[("POST", "/v1/completions")] = _openai_ok(limit=1000)
 
     result = asyncio.run(
@@ -548,10 +546,9 @@ def test_ollama_probe_unknown_model_is_model_not_found(server):
     ("backend", "route"),
     [
         (VllmBackend(VLLM_IMAGE), ("POST", "/v1/completions")),
-        (TgiBackend(TGI_IMAGE), ("POST", "/v1/completions")),
         (OllamaBackend(OLLAMA_IMAGE), ("POST", "/api/generate")),
     ],
-    ids=["vllm", "tgi", "ollama"],
+    ids=["vllm", "ollama"],
 )
 def test_backends_expose_probe_context(server, backend, route):
     server.routes[route] = (
@@ -564,8 +561,8 @@ def test_backends_expose_probe_context(server, backend, route):
     assert result["actual_prompt_tokens"] > 0
 
 
-def test_tgi_wait_health_succeeds_after_warmup(server):
-    """TGI laedt das Modell zuerst; /health antwortet 503 und danach 200."""
+def test_vllm_wait_health_succeeds_after_warmup(server):
+    """vLLM laedt das Modell zuerst; /health antwortet 503 und danach 200."""
     state = {"n": 0}
 
     def health(_b):
@@ -573,17 +570,17 @@ def test_tgi_wait_health_succeeds_after_warmup(server):
         return (503, {"error": "loading"}) if state["n"] < 2 else (200, {})
 
     server.routes[("GET", "/health")] = health
-    waited = TgiBackend(TGI_IMAGE).wait_health(server.url, 10.0, {})
+    waited = VllmBackend(VLLM_IMAGE).wait_health(server.url, 10.0, {})
 
     assert state["n"] >= 2
     assert waited >= 0
 
 
-def test_tgi_wait_health_times_out_with_last_error(server):
+def test_vllm_wait_health_times_out_with_last_error(server):
     server.routes[("GET", "/health")] = (503, {"error": "model still loading"})
 
     with pytest.raises(TimeoutError, match="503"):
-        TgiBackend(TGI_IMAGE).wait_health(server.url, 1.0, {})
+        VllmBackend(VLLM_IMAGE).wait_health(server.url, 1.0, {})
 
 
 def test_ollama_wait_health_uses_api_tags(server):
@@ -626,7 +623,7 @@ def docker(monkeypatch):
             return "container log"
 
     fake = _Fake()
-    for backend_module in ("tgi", "ollama", "vllm"):
+    for backend_module in ("ollama", "vllm"):
         for fn in ("run_container", "stop_container", "container_pid", "container_exists", "container_logs", "check_container_alive"):
             monkeypatch.setattr(f"llmbench.backends.{backend_module}.docker_backend.{fn}", getattr(fake, fn))
         monkeypatch.setattr(
@@ -665,18 +662,18 @@ def _run_oom(monkeypatch, cfg: dict, backend, name: str, out: Path) -> int:
     return asyncio.run(oom.run_oom_stress("ignored.yaml", out))
 
 
-def test_tgi_oom_stress_finds_limit_and_stops_container_per_level(monkeypatch, server, docker, tmp_path: Path):
+def test_vllm_oom_stress_finds_limit_and_stops_container_per_level(monkeypatch, server, docker, tmp_path: Path):
     server.routes[("GET", "/health")] = (200, {})
     server.routes[("POST", "/v1/completions")] = _openai_ok(limit=5000)
     cfg = _oom_config(server.url, "org/Model", [2048, 4096, 8192, 16384])
-    backend = TgiBackend(TGI_IMAGE, endpoint_cfg=cfg["endpoint"], root=tmp_path)
+    backend = VllmBackend(VLLM_IMAGE, endpoint_cfg=cfg["endpoint"], root=tmp_path)
 
-    rc = _run_oom(monkeypatch, cfg, backend, "tgi", tmp_path)
+    rc = _run_oom(monkeypatch, cfg, backend, "vllm", tmp_path)
 
     assert rc == 0
     doc = json.loads((tmp_path / "oom.json").read_text(encoding="utf-8"))
     assert doc["status"] == "ok"
-    assert doc["backend"] == "tgi"
+    assert doc["backend"] == "vllm"
     # org/Model ist eine HF-Referenz und darf nicht zu einem Dateipfad werden
     assert doc["model_path"] == "org/Model"
     statuses = [lvl["status"] for lvl in doc["levels"]]
@@ -685,18 +682,18 @@ def test_tgi_oom_stress_finds_limit_and_stops_container_per_level(monkeypatch, s
     assert failed["failure_category"] == CATEGORY_CONTEXT
     assert failed["probe"]["http_status"] == 422
     assert doc["max_stable_prompt_tokens"] == doc["levels"][1]["probe"]["actual_prompt_tokens"] > 0
-    # je Stufe ein Container-Start mit passendem max-total-tokens ...
-    assert [r["args"][r["args"].index("--max-total-tokens") + 1] for r in docker.runs] == ["2560", "4608", "8704"]
+    # je Stufe ein Container-Start mit passendem max-model-len ...
+    assert [r["args"][r["args"].index("--max-model-len") + 1] for r in docker.runs] == ["2560", "4608", "8704"]
     # ... und Cleanup nach jeder Stufe, auch nach der fehlgeschlagenen
-    assert docker.stopped.count("llmbench-tgi") >= 3 + 3  # 3x Pre-Start-Cleanup + 3x stop_server
+    assert docker.stopped.count("llmbench-vllm") >= 3 + 3  # 3x Pre-Start-Cleanup + 3x stop_server
 
 
-def test_tgi_oom_stress_health_timeout_cleans_up_and_reports_startup_failed(monkeypatch, server, docker, tmp_path: Path):
+def test_vllm_oom_stress_health_timeout_cleans_up_and_reports_startup_failed(monkeypatch, server, docker, tmp_path: Path):
     server.routes[("GET", "/health")] = (503, {"error": "loading"})
     cfg = _oom_config(server.url, "org/Model", [2048, 4096], startup_timeout_seconds=1)
-    backend = TgiBackend(TGI_IMAGE, endpoint_cfg=cfg["endpoint"], root=tmp_path)
+    backend = VllmBackend(VLLM_IMAGE, endpoint_cfg=cfg["endpoint"], root=tmp_path)
 
-    rc = _run_oom(monkeypatch, cfg, backend, "tgi", tmp_path)
+    rc = _run_oom(monkeypatch, cfg, backend, "vllm", tmp_path)
 
     assert rc == 1
     doc = json.loads((tmp_path / "oom.json").read_text(encoding="utf-8"))
@@ -712,9 +709,9 @@ def test_tgi_oom_stress_health_timeout_cleans_up_and_reports_startup_failed(monk
 def test_oom_stress_docker_run_failure_is_structured(monkeypatch, server, docker, tmp_path: Path):
     docker.fail_run = True
     cfg = _oom_config(server.url, "org/Model", [2048])
-    backend = TgiBackend(TGI_IMAGE, endpoint_cfg=cfg["endpoint"], root=tmp_path)
+    backend = VllmBackend(VLLM_IMAGE, endpoint_cfg=cfg["endpoint"], root=tmp_path)
 
-    rc = _run_oom(monkeypatch, cfg, backend, "tgi", tmp_path)
+    rc = _run_oom(monkeypatch, cfg, backend, "vllm", tmp_path)
 
     assert rc == 1
     doc = json.loads((tmp_path / "oom.json").read_text(encoding="utf-8"))
@@ -766,14 +763,14 @@ def test_ollama_oom_stress_uses_model_reference_and_stage_context(monkeypatch, s
 def test_oom_stress_probe_exception_still_writes_result_and_cleans_up(monkeypatch, server, docker, tmp_path: Path):
     server.routes[("GET", "/health")] = (200, {})
     cfg = _oom_config(server.url, "org/Model", [2048])
-    backend = TgiBackend(TGI_IMAGE, endpoint_cfg=cfg["endpoint"], root=tmp_path)
+    backend = VllmBackend(VLLM_IMAGE, endpoint_cfg=cfg["endpoint"], root=tmp_path)
 
     async def boom(*_a, **_k):
         raise RuntimeError("probe exploded")
 
     monkeypatch.setattr(backend, "probe_context", boom)
 
-    rc = _run_oom(monkeypatch, cfg, backend, "tgi", tmp_path)
+    rc = _run_oom(monkeypatch, cfg, backend, "vllm", tmp_path)
 
     assert rc == 1
     doc = json.loads((tmp_path / "oom.json").read_text(encoding="utf-8"))
@@ -786,7 +783,6 @@ def test_oom_stress_probe_exception_still_writes_result_and_cleans_up(monkeypatc
     ("backend", "name"),
     [
         (VllmBackend(VLLM_IMAGE), "vllm"),
-        (TgiBackend(TGI_IMAGE), "tgi"),
         (OllamaBackend(OLLAMA_IMAGE), "ollama"),
     ],
 )
@@ -833,7 +829,7 @@ def test_oom_stress_start_server_failure_after_run_container_stops_container(
     monkeypatch, server, docker, tmp_path: Path
 ):
     cfg = _oom_config(server.url, "org/Model", [2048])
-    backend = TgiBackend(TGI_IMAGE, endpoint_cfg=cfg["endpoint"], root=tmp_path)
+    backend = VllmBackend(VLLM_IMAGE, endpoint_cfg=cfg["endpoint"], root=tmp_path)
     real_start = backend.start_server
     stops_before_raise: list[int] = []
 
@@ -844,7 +840,7 @@ def test_oom_stress_start_server_failure_after_run_container_stops_container(
 
     monkeypatch.setattr(backend, "start_server", start_then_raise)
 
-    rc = _run_oom(monkeypatch, cfg, backend, "tgi", tmp_path)
+    rc = _run_oom(monkeypatch, cfg, backend, "vllm", tmp_path)
 
     assert rc == 1
     assert len(docker.runs) == 1
@@ -880,9 +876,9 @@ def test_oom_stress_success_level_omits_failure_category(monkeypatch, server, tm
     server.routes[("GET", "/health")] = (200, {})
     server.routes[("POST", "/v1/completions")] = _openai_ok()
     cfg = _oom_config(server.url, "org/Model", [2048])
-    backend = TgiBackend(TGI_IMAGE, endpoint_cfg=cfg["endpoint"], root=tmp_path)
+    backend = VllmBackend(VLLM_IMAGE, endpoint_cfg=cfg["endpoint"], root=tmp_path)
 
-    assert _run_oom(monkeypatch, cfg, backend, "tgi", tmp_path) == 0
+    assert _run_oom(monkeypatch, cfg, backend, "vllm", tmp_path) == 0
     level = json.loads((tmp_path / "oom.json").read_text(encoding="utf-8"))["levels"][0]
     assert level["status"] == "ok"
     assert "failure_category" not in level
@@ -1044,3 +1040,19 @@ def test_probe_error_category_is_recorded_when_probe_raises(monkeypatch, server,
     assert doc["levels"][0]["failure_category"] == "probe_error"
     assert doc["max_stable_prompt_tokens"] == 0
     assert docker.stopped, "owned container must be stopped after a probe error"
+
+
+@pytest.mark.usefixtures("docker")
+@pytest.mark.parametrize("measured,unverified", [(2048, True), (True, False), ("2048", False), (-1, False)])
+def test_http_oom_driver_excludes_ambiguous_adapter_counts(monkeypatch, server, tmp_path, measured, unverified):
+    server.routes[("GET", "/api/tags")] = (200, {"models": []})
+    cfg = _oom_config(server.url, "llama3.2:3b", [2048])
+    backend = OllamaBackend(OLLAMA_IMAGE, endpoint_cfg=cfg["endpoint"], root=tmp_path)
+
+    async def probe(*_args, **_kwargs):
+        return {"ok": True, "actual_prompt_tokens": measured, "actual_unverified": unverified}
+
+    monkeypatch.setattr(backend, "probe_context", probe)
+    assert _run_oom(monkeypatch, cfg, backend, "ollama", tmp_path) == 1
+    report = json.loads((tmp_path / "oom.json").read_text(encoding="utf-8"))
+    assert report["status"] == "unverified" and report["max_stable_prompt_tokens"] == 0

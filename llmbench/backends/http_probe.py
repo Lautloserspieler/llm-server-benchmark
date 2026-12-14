@@ -1,4 +1,4 @@
-"""Generischer Kontext-/OOM-Probe ueber HTTP fuer vLLM, TGI und Ollama.
+"""Generischer Kontext-/OOM-Probe ueber HTTP fuer vLLM und Ollama.
 
 Der Probe sendet einen einzelnen, nicht gestreamten Request mit einem Fuelltext
 von ungefaehr ``prompt_target`` Tokens an den laufenden Endpoint. Server-Start und
@@ -208,7 +208,7 @@ def _result(
 
 
 async def _discover_openai_model(client: httpx.AsyncClient, base_url: str, fallback: str) -> str:
-    """vLLM/TGI melden ihren Modellnamen unter /v1/models; sonst Konfigurationswert."""
+    """vLLM melden ihren Modellnamen unter /v1/models; sonst Konfigurationswert."""
     try:
         resp = await client.get(base_url + "/v1/models", timeout=15)
         resp.raise_for_status()

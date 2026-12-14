@@ -23,11 +23,11 @@ The canonical roadmap lives in the repository:
 ## Larger next steps
 
 - 1.7.0: finish qualification of active text backends and document remaining hardware gaps
-- 1.8.0: remove TGI, introduce SGLang beta, add calibrated load/SLO measurement
+- 1.8.0: introduce SGLang beta, add calibrated load/SLO measurement
 - 1.9.0: adaptive capacity and engine comparisons; complete SGLang integration and stability validation
 - 2.0.0: multimodal task/runtime execution and reports
 
-TGI is being discontinued under [#167](https://github.com/Lautloserspieler/llm-server-benchmark/issues/167).
+TGI was removed in v1.7.0 under [#167](https://github.com/Lautloserspieler/llm-server-benchmark/issues/167).
 SGLang is planned and has no adapter yet. See the
 [qualification record](https://github.com/Lautloserspieler/llm-server-benchmark/blob/main/docs/validation/v1.7.0-qualification.md)
 for completed measurements and open acceptance items; green CI is not hardware qualification.

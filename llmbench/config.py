@@ -32,9 +32,8 @@ VALID_FLASH_ATTENTION = {"auto", "on", "off", "0", "1"}
 
 # Unterstuetzte Mess-Backends. Ein Tippfehler soll sofort bei validate_config()
 # auffallen und nicht erst mitten im Lauf.
-VALID_BACKENDS = ("llama_cpp", "vllm", "tgi", "ollama")
+VALID_BACKENDS = ("llama_cpp", "vllm", "ollama")
 DEFAULT_VLLM_IMAGE = "vllm/vllm-openai:v0.32.0@sha256:befccf0e7e4089aa23926bb6f887a85c0d46c2a99e6de5c5ffdf5cb7957c5b34"
-DEFAULT_TGI_IMAGE = "ghcr.io/huggingface/text-generation-inference:3.3.6@sha256:07de704f7b26353a008416e78f3d2a575a3e81ce88882263c565c066b446ca73"
 DEFAULT_OLLAMA_IMAGE = "ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429"
 
 class ProjectConfig(BaseModel):
@@ -52,7 +51,6 @@ class ToolsConfig(BaseModel):
     # Schluessel unveraendert weiterlaufen.
     backend: str = "llama_cpp"
     vllm_image: str = DEFAULT_VLLM_IMAGE
-    tgi_image: str = DEFAULT_TGI_IMAGE
     ollama_image: str = DEFAULT_OLLAMA_IMAGE
 
     @field_validator("backend")
@@ -196,8 +194,6 @@ class ProfileConfig(BaseModel):
     quantization: str | None = None
     gpu_memory_utilization: float | None = None
     dtype: str | None = None
-    max_input_length: int | None = None
-    max_total_tokens: int | None = None
     ollama_num_ctx: int | None = None
     ollama_num_gpu: int | None = None
 
@@ -260,7 +256,6 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "llama_server": "llama-server",
         "backend": "llama_cpp",
         "vllm_image": DEFAULT_VLLM_IMAGE,
-        "tgi_image": DEFAULT_TGI_IMAGE,
         "ollama_image": DEFAULT_OLLAMA_IMAGE,
     },
     "benchmark": {

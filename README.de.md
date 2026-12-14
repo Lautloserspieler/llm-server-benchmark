@@ -83,7 +83,6 @@ Es sollte außerdem beantworten:
 | --- | --- | --- | --- |
 | **llama.cpp** | ✅ Unterstützt | Nativ | Referenz-Backend mit `llama-bench` und `llama-server` |
 | **vLLM** | ✅ Unterstützt | Docker | OpenAI-kompatibles Serving-Backend |
-| **TGI** | ⛔ Wird eingestellt | Docker | Adapter noch vorhanden; nicht validiert; Entfernung fuer 1.8.0 geplant ([#167](https://github.com/Lautloserspieler/llm-server-benchmark/issues/167)) |
 | **Ollama** | ✅ Unterstützt | Docker | Native API; CPU und GPU |
 | **SGLang** | 📋 Geplant | Docker (geplant) | Ersatz fuer TGI; Beta fuer 1.8.0 geplant; noch kein Adapter verfuegbar |
 
@@ -218,21 +217,17 @@ Apple-Silicon-Beschleunigung wird durch den plattformeigenen llama.cpp-Build ber
 
 # Kurzer Test aller Backends
 
-`SMOKE_ALL_BACKENDS.bat` unter Windows oder `bash SMOKE_ALL_BACKENDS.sh` unter Linux starten. Der Starter richtet bei Bedarf eine `.venv` mit den Python-Projektabhaengigkeiten ein. Der Test prueft llama.cpp, Ollama, vLLM und TGI nacheinander. Im Terminal zeigen Fortschrittsbalken die abgeschlossenen Backends und Testphasen; ein Timer laeuft auch waehrend Modellvorbereitung und Serverstart weiter. Bei umgeleiteter Ausgabe oder `--no-progress` erscheinen einfache Phasenmeldungen.
+TGI wurde in v1.7.0 gemaess [#167](https://github.com/Lautloserspieler/llm-server-benchmark/issues/167) einschliesslich Legacy-Support entfernt: unzureichende Leistung, Zuverlaessigkeit und Wartbarkeit. `tools.backend: tgi` wird abgewiesen. llama.cpp, vLLM oder Ollama mit passender Modellreferenz und passendem Profil auswaehlen. Historische Ergebnisse bleiben lesbar. Vorhandene Docker-Images und Modell-Volumes werden nicht automatisch geloescht. SGLang-Beta ist fuer v1.8.0 geplant.
 
-Der aktuelle Standard enthaelt weiterhin den eingestellten TGI-Adapter. Seine
-Verfuegbarkeit ist kein Support- oder Qualifikationsnachweis. Fuer die aktiven
-v1.7.0-Backends gezielt auswaehlen:
+`SMOKE_ALL_BACKENDS.bat` unter Windows oder `bash SMOKE_ALL_BACKENDS.sh` unter Linux starten. Der Starter richtet bei Bedarf eine `.venv` mit den Python-Projektabhaengigkeiten ein. Der Test prueft llama.cpp, Ollama und vLLM nacheinander. Im Terminal zeigen Fortschrittsbalken die abgeschlossenen Backends und Testphasen; ein Timer laeuft auch waehrend Modellvorbereitung und Serverstart weiter. Bei umgeleiteter Ausgabe oder `--no-progress` erscheinen einfache Phasenmeldungen.
 
-```bash
-python scripts/smoke_all_backends.py --backends llama_cpp ollama vllm
-```
+Standardmaessig werden alle drei aktiven Backends geprueft: llama.cpp, Ollama und vLLM.
 
 SGLang ist noch nicht auswaehlbar; der Adapter ist in [#167](https://github.com/Lautloserspieler/llm-server-benchmark/issues/167) geplant.
 
-Jedes Backend durchlaeuft Voraussetzungen, automatische Installation/Vorbereitung, Modellvorbereitung, Serverstart, Health-Check, kurze gestreamte Textgenerierung und Aufraeumen. Standardmaessig wird fuer llama.cpp und Ollama eine verfuegbare GPU verwendet; nur ohne passende GPU wird die CPU gewaehlt. vLLM und TGI brauchen NVIDIA-GPU-Unterstuetzung in Docker. `--device gpu` verlangt GPU-Ausfuehrung; `--device cpu` waehlt CPU fuer llama.cpp/Ollama und ueberspringt vLLM/TGI. Die Ergebnistabelle zeigt das gewaehlte Geraet. Das ist ein Funktionscheck und liefert keine vergleichbaren Performancewerte. Der Test verwendet feste kleine Kontext-/Batch-Einstellungen; Chatformat und zusaetzliche Serverargumente aus der Benchmark-Konfiguration werden nicht uebernommen. `benchmark.yaml` bleibt unveraendert.
+Jedes Backend durchlaeuft Voraussetzungen, automatische Installation/Vorbereitung, Modellvorbereitung, Serverstart, Health-Check, kurze gestreamte Textgenerierung und Aufraeumen. Standardmaessig wird fuer llama.cpp und Ollama eine verfuegbare GPU verwendet; nur ohne passende GPU wird die CPU gewaehlt. vLLM braucht NVIDIA-GPU-Unterstuetzung in Docker. `--device gpu` verlangt GPU-Ausfuehrung; `--device cpu` waehlt CPU fuer llama.cpp/Ollama und ueberspringt vLLM. Die Ergebnistabelle zeigt das gewaehlte Geraet. Das ist ein Funktionscheck und liefert keine vergleichbaren Performancewerte. Der Test verwendet feste kleine Kontext-/Batch-Einstellungen; Chatformat und zusaetzliche Serverargumente aus der Benchmark-Konfiguration werden nicht uebernommen. `benchmark.yaml` bleibt unveraendert.
 
-Fuer llama.cpp wird Gemma 3 1B Q4_K_M (ca. 0.8 GB) bei Bedarf nach `models/` geladen. Ollama nutzt `gemma3:1b`, vLLM/TGI nutzen `Qwen/Qwen2.5-0.5B-Instruct`. Modelle bleiben im jeweiligen Cache. Fehlende Backends werden automatisch vorbereitet: llama.cpp wird mit dem vorhandenen Installer installiert, die konfigurierten Docker-Images werden bei Bedarf geladen. Installationsmeldungen und Downloadfortschritt erscheinen waehrend der Setup-Phase. Dafuer sind Netzwerkzugriff und gegebenenfalls Build-Werkzeuge erforderlich. Ein Installationsfehler wird als `failed` gemeldet, die anderen Backends werden weiter getestet. `--no-install` deaktiviert diese Vorbereitung und ueberspringt fehlende Installationen. Fehlendes Docker oder fehlende GPU-Unterstuetzung bleiben als `skipped` sichtbar. Vorhandene Benchmark-Container bleiben unberuehrt; Smoke-Container erhalten eigene eindeutige Namen und werden nach dem Test entfernt. Die lokale HTTP-Adresse aus `endpoint.base_url` verwendet standardmaessig Port 8080. Ist dieser belegt, wird automatisch ein freier Port gewaehlt und im Bericht gespeichert. Nur ein ausdrueckliches `--base-url` verlangt genau den angegebenen Port.
+Fuer llama.cpp wird Gemma 3 1B Q4_K_M (ca. 0.8 GB) bei Bedarf nach `models/` geladen. Ollama nutzt `gemma3:1b`, vLLM nutzt `Qwen/Qwen2.5-0.5B-Instruct`. Modelle bleiben im jeweiligen Cache. Fehlende Backends werden automatisch vorbereitet: llama.cpp wird mit dem vorhandenen Installer installiert, die konfigurierten Docker-Images werden bei Bedarf geladen. Installationsmeldungen und Downloadfortschritt erscheinen waehrend der Setup-Phase. Dafuer sind Netzwerkzugriff und gegebenenfalls Build-Werkzeuge erforderlich. Ein Installationsfehler wird als `failed` gemeldet, die anderen Backends werden weiter getestet. `--no-install` deaktiviert diese Vorbereitung und ueberspringt fehlende Installationen. Fehlendes Docker oder fehlende GPU-Unterstuetzung bleiben als `skipped` sichtbar. Vorhandene Benchmark-Container bleiben unberuehrt; Smoke-Container erhalten eigene eindeutige Namen und werden nach dem Test entfernt. Die lokale HTTP-Adresse aus `endpoint.base_url` verwendet standardmaessig Port 8080. Ist dieser belegt, wird automatisch ein freier Port gewaehlt und im Bericht gespeichert. Nur ein ausdrueckliches `--base-url` verlangt genau den angegebenen Port.
 
 ```bash
 # Nur ausgewaehlte Backends, mit eigenem Port
@@ -246,8 +241,6 @@ python scripts/smoke_all_backends.py --backends llama_cpp ollama vllm --no-insta
 ```
 
 `--startup-timeout` gilt fuer die Serverbereitschaft und bei Ollama auch pro Modell-Pull-Anfrage (Standard: 600 Sekunden). Es ist kein Gesamtlimit fuer Downloads und den gesamten Lauf. `--request-timeout` begrenzt die gesamte Textgenerierung (Standard: 120 Sekunden). Fuer vLLM setzt der Smoke-Test `--gpu-memory-utilization 0.5`, `--enforce-eager` und maximal eine gleichzeitige Sequenz. Damit reserviert der kleine Test standardmaessig 50 % des gesamten GPU-Speichers. Bei Bedarf laesst sich der Anteil mit `--gpu-memory-utilization 0.35` anpassen; der Anteil bezieht sich auf den gesamten, nicht den freien VRAM. Auch dieser reduzierte Anteil muss beim Start frei sein. Waehrend der Bereitschaftspruefung wird der Containerstatus kontrolliert: Ein beendeter Container wird mit Exitcode und Logauszug sofort als Fehler gemeldet. Der Start zeigt den eindeutigen Containernamen und den passenden `docker logs -f`-Befehl an.
-
-TGI verwendet fuer den Smoke-Test ein begrenztes Profil: eine Anfrage/ein Batch, 128 Eingabetokens, 256 Gesamttokens, deaktivierte CUDA-Graphen und den allgemeinen Transformers-Pfad auf der GPU ohne FlashAttention/FlashInfer und Prefix-Cache. Die GPU-Speicherfraktion betraegt 0.5; der Container ist auf 12 GiB RAM ohne zusaetzlichen Swap begrenzt. Diese Einstellungen gelten nur fuer den Smoke-Test und verhindern den unbeschraenkten Standard-Warmup.
 
 Eine Ergebnistabelle fasst Status, Dauer und Fehlerphase zusammen. `results/backend-smoke/report.json` wird nach jedem Backend atomar aktualisiert und enthaelt auch Phasenlaufzeiten, Logpfad, Containername und getrennte Aufraeumfehler. Server-Logs liegen daneben; auch nach einem fehlgeschlagenen Containerstart werden sie vor dem Entfernen gesichert. Erneute Laeufe im selben Ausgabeverzeichnis ersetzen den Bericht und die Logs getesteter Backends. Nutze fuer getrennte Laeufe unterschiedliche `--output`-Verzeichnisse. Bei Strg+C wird das aktuelle Backend aufgeraeumt, als `aborted` gespeichert und der Lauf beendet.
 
@@ -551,9 +544,9 @@ Ein vLLM-Profil kann anschließend Optionen wie Tensor Parallelism und GPU Memor
 
 ## Standard-Modellsuite
 
-**Auf allen Backends gibt es dieselben Modelle** (llama.cpp, Ollama, vLLM, TGI). Ergebnisse verschiedener Backends sind nur vergleichbar, wenn dasselbe Modell gemessen wurde; deshalb gibt es einen gemeinsamen Katalog. Jedes Modell hat die zum Backend passende Referenz:
+**Auf allen Backends gibt es dieselben Modelle** (llama.cpp, Ollama, vLLM). Ergebnisse verschiedener Backends sind nur vergleichbar, wenn dasselbe Modell gemessen wurde; deshalb gibt es einen gemeinsamen Katalog. Jedes Modell hat die zum Backend passende Referenz:
 
-| Klasse | Modell | Ollama | llama.cpp (GGUF) | vLLM / TGI (Hugging Face) |
+| Klasse | Modell | Ollama | llama.cpp (GGUF) | vLLM (Hugging Face) |
 | --- | --- | --- | --- | --- |
 | small | Gemma 3 1B | `gemma3:1b` · Q4_K_M | `ggml-org/gemma-3-1b-it-GGUF` · Q4_K_M | `unsloth/gemma-3-1b-it` · bf16 |
 | small | Granite 4.2 3B | `granite4.2:3b` · Q4_K_M | `ibm-granite/granite-4.2-3b-GGUF` · Q4_K_M | `ibm-granite/granite-4.2-3b` · bf16 |

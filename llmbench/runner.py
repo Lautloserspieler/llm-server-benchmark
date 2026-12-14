@@ -96,12 +96,11 @@ def planned_kinds(cfg: dict[str, Any], selected_model: str | None = None, hardwa
         if selected_model and model["name"].lower() != selected_model.lower():
             continue
         profiles = filter_profiles_by_hardware(model.get("profiles") or [], hardware_target)
-        for _profile in profiles:
-            kinds.extend(BENCH_KINDS)
+        kinds.extend(list(BENCH_KINDS) * len(profiles))
         if hardware_target == "both":
             cpu_profile, gpu_profile = _soak_profiles_for(model, cfg)
             if cpu_profile and gpu_profile:
-                kinds.extend(f"soak_{label}" for label, _key in SOAK_LABELS)
+                kinds.extend(f"soak_{entry[0]}" for entry in SOAK_LABELS)
     return kinds
 
 

@@ -147,10 +147,10 @@ def test_docker_image_workflow_builds_scans_and_publishes_to_ghcr():
 
     # Third-party actions must be pinned to immutable commit SHAs.
     assert "actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5" in workflow
-    assert "docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e" in workflow
-    assert "docker/login-action@dbcb813823bdd20940b903addbd779551569679f" in workflow
+    assert "docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069" in workflow
+    assert "docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550" in workflow
     assert "docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302" in workflow
-    assert "docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a" in workflow
+    assert "docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc" in workflow
     assert "aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25" in workflow
 
     assert "packages: write" in workflow

@@ -137,7 +137,7 @@ def test_write_jobs_use_gh_auth_setup_git_instead_of_persisted_checkout_credenti
 
 def test_codeql_actions_use_pinned_v4():
     """CodeQL Action v3 is deprecated in December 2026."""
-    expected = "1fc58d04a4d4374f921bdac573c3811c240f9c26"
+    expected = "819595899d1cfe1cc8699600736abce75d59edb3"
     occurrences = 0
     for path in sorted(WORKFLOWS.glob("*.yml")):
         workflow = _load(path.name)
@@ -146,6 +146,6 @@ def test_codeql_actions_use_pinned_v4():
             if action.startswith("github/codeql-action/"):
                 occurrences += 1
                 assert action.endswith("@" + expected), (
-                    f"{path.name}: CodeQL Action must use pinned v4.39.2, got {action}"
+                    f"{path.name}: CodeQL Action must use pinned v4.39.6, got {action}"
                 )
     assert occurrences == 6

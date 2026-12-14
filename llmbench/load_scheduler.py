@@ -53,9 +53,13 @@ SendFn = Callable[[int, float | None], Awaitable[Any]]
 class Clock(Protocol):
     """Monotonic clock in seconds plus an awaitable sleep."""
 
-    def now(self) -> float: ...
+    def now(self) -> float:
+        """Current time in seconds on a monotonic scale."""
+        raise NotImplementedError
 
-    async def sleep(self, seconds: float) -> None: ...
+    async def sleep(self, seconds: float) -> None:
+        """Suspend for ``seconds`` of this clock's time."""
+        raise NotImplementedError
 
 
 class MonotonicClock:

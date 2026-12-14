@@ -4,7 +4,13 @@
 
 ## Unreleased
 
-## 1.7.0 — 2026-12-02
+## 1.7.0 — 2026-12-14
+
+### Hardware-Nachpruefung und Freigabeumfang
+
+- Nutzerseitig auf maximal vier Stunden begrenzter Test, nach zwei stabilen 15-Minuten-Fenstern ausdruecklich vorzeitig beendet: 31 Minuten 5 Sekunden Last, 3165 erfolgreiche CPU-/CUDA-Anfragen ohne Tokenkuerzungen, je zehn Start-/Stopp-Zyklen und fuenf unabhaengige native CUDA-Referenzmessungen. Alle 22 Testserver entfernt; JSON v2/v3, CSV und DE/EN-HTML/PDF geprueft.
+- Bereinigter Nachweis: `docs/validation/2026-12-14-qualification.json`. Kein bestandener Vier- oder Achtstundenlauf; physische Linux-, Ollama/vLLM- und AMD/Intel-Qualifikation wird durch diesen Windows-Lauf nicht erweitert. Telemetrie bleibt gemeinsame GPU-Komponentenmessung einschliesslich Desktop-Aktivitaet, keine Wall-Power- oder getrennte Profilenergie.
+- Docker uebernimmt #192: deaktivierte ungepinnte llama.cpp-Web-UI-Downloads beim CUDA-Build.
 
 ### Weitere v1.7.0-Korrekturen (#121–#124)
 

@@ -4,7 +4,13 @@
 
 ## Unreleased
 
-## 1.7.0 — 2026-12-02
+## 1.7.0 — 2026-12-14
+
+### Hardware follow-up and release qualification scope
+
+- The user limited the test to at most four hours and explicitly allowed early termination: stopped after two stable 15-minute windows, with 31 minutes 5 seconds of load, 3165 successful CPU/CUDA requests without token truncation, ten start/stop cycles per profile and five independent native CUDA reference runs. All 22 owned servers were removed; JSON v2/v3, CSV and DE/EN HTML/PDF were validated.
+- Sanitized evidence: `docs/validation/2026-12-14-qualification.json`. No four-hour or eight-hour completion is claimed. This Windows run does not extend physical Linux, Ollama/vLLM or AMD/Intel qualification. Telemetry covers the shared GPU component including desktop activity, not wall power or isolated per-profile energy.
+- Docker incorporates #192: unpinned llama.cpp web-UI downloads are disabled during the CUDA build.
 
 ### Additional v1.7.0 fixes (#121–#124)
 

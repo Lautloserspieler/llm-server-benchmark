@@ -1,0 +1,149 @@
+{
+  "format": "llmbench-qualification-evidence-v1",
+  "recorded_date": "2026-12-14",
+  "source_commit": "babf4d5879752fc4611e5222d98d8040e82053d2",
+  "source_dirty": true,
+  "source_dirty_scope": "qualification documentation only; measured runtime code is the recorded commit",
+  "release_target": "1.7.0",
+  "host": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.8",
+    "gpu": "NVIDIA GeForce RTX 5070",
+    "driver": "621.47"
+  },
+  "model": {
+    "name": "Gemma 3 1B Q4_K_M",
+    "revision": "f9c28bcd85737ffc5aef028638d3341d49869c27",
+    "sha256": "8ccc5cd1f1b3602548715ae25a66ed73fd5dc68a210412eea643eb20eb75a135",
+    "size_bytes": 806058240,
+    "post_run_hash_unchanged": true
+  },
+  "tested_backends": [
+    "llama_cpp_cpu",
+    "llama_cpp_cuda"
+  ],
+  "not_tested_by_this_run": [
+    "ollama",
+    "vllm",
+    "linux_hardware",
+    "amd_hardware",
+    "intel_hardware"
+  ],
+  "requested_maximum_load_seconds": 14400,
+  "actual_request_load_seconds": 1865.2931021,
+  "four_hour_completion_claimed": false,
+  "eight_hour_completion_claimed": false,
+  "stop_reason": "early_stop_no_additional_information_after_two_15_minute_reviews",
+  "early_stop_explicitly_authorized": true,
+  "reviews_seconds": [
+    900,
+    1800
+  ],
+  "requests": {
+    "cpu": 80,
+    "cuda": 3085,
+    "failed": 0,
+    "unverified_consumption": 0,
+    "prompt_cache_tokens_zero": true
+  },
+  "workload": {
+    "input_targets": [
+      512,
+      4096,
+      8192
+    ],
+    "minimum_verified_input_tokens": [
+      531,
+      4223,
+      8439
+    ],
+    "concurrency": [
+      1,
+      2
+    ],
+    "generation_tokens": [
+      64,
+      128
+    ],
+    "combinations": 24
+  },
+  "lifecycle_cycles": {
+    "cpu_passed": 10,
+    "cuda_passed": 10,
+    "owned_processes_removed": 22,
+    "cleanup_verified": true
+  },
+  "reference_repeats": {
+    "independent_runs": 5,
+    "workload": "native llama-bench generation 128 tokens, CUDA",
+    "mean_tokens_per_second": 349.5646036,
+    "sample_standard_deviation": 11.370675404966283,
+    "controlled_comparison": false
+  },
+  "review_comparison": {
+    "maximum_median_request_throughput_relative_drift": 0.028665424528086625,
+    "maximum_median_ttft_relative_drift": 0.02594617690740897,
+    "minimum_cumulative_cell_repeats_at_review": 4,
+    "decision": "manual stop after stable independent windows; stricter automatic five-repeats-per-cell-per-window candidate flag was not satisfied"
+  },
+  "telemetry": {
+    "sampling": {
+      "requested_interval_seconds": 1,
+      "sample_count": 1809,
+      "observed_interval_mean_seconds": 1.0314828930309734,
+      "observed_interval_max_seconds": 1.0670341999998527,
+      "interval_jitter_seconds": 0.007432075238222813,
+      "sampler_duration_mean_seconds": 0.0032119592039848302,
+      "sampler_duration_max_seconds": 0.01547439999967537,
+      "sampler_overhead_fraction": 0.003113923871821674
+    },
+    "gpu": [
+      {
+        "index": 0,
+        "sample_completeness": {
+          "util_gpu_percent": 1.0,
+          "memory_used_bytes": 1.0,
+          "temperature_c": 1.0,
+          "power_w": 1.0
+        },
+        "avg_util_gpu_percent": 58.73134328358209,
+        "max_util_gpu_percent": 78.0,
+        "avg_memory_used_bytes": 4955135868.674406,
+        "max_memory_used_bytes": 5086384128.0,
+        "memory_total_bytes": 12820938752,
+        "avg_power_w": 125.91638640132669,
+        "max_power_w": 150.245,
+        "max_temperature_c": 65.0,
+        "energy_j": 234890.17987509316,
+        "energy_wh": 65.24727218752588,
+        "energy_source": "sampled_power_integration",
+        "energy_coverage_seconds": 1864.9210706
+      }
+    ],
+    "scope": "shared GPU component during concurrent CPU/CUDA workloads and desktop activity; no per-profile or wall-power attribution",
+    "cpu_temperature_available": false,
+    "cpu_package_power_available": false,
+    "raw_trace_note": "approximately two-second persisted snapshots; monitor summary uses all internally collected samples"
+  },
+  "artifact_validation": {
+    "requests": 3165,
+    "all_requests_successful": true,
+    "all_consumption_verified": true,
+    "all_reported_cache_tokens_zero": true,
+    "json_v2_v3_valid": true,
+    "telemetry_attribution": "shared_only",
+    "pdf_de_pages": 4,
+    "html_de_exists": true,
+    "pdf_en_pages": 4,
+    "html_en_exists": true,
+    "csv_rows": 24
+  },
+  "local_artifact_directory": "results/qualification/four-hour-20261214-0918Z/",
+  "binary_hashes_after_run": {
+    "recorded_after_run": true,
+    "sha256": {
+      "llama-server.exe": "8334db117552c843c2b2e3744c39b83fecced191a303b7f25296c038003a3c97",
+      "llama-bench.exe": "3018829bfe90e426a56f6f55d2718553b973101fd0aec79dfc64bbd7ed97354e"
+    }
+  }
+}

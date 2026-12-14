@@ -406,6 +406,7 @@
   "{count} Modelle": "{count} models",
   "Auf diesem Backend noch nicht zugeordnet: {names}": "Not yet mapped on this backend: {names}",
   "vLLM-Container wurde nicht bereit: {exc}": "vLLM container did not become ready: {exc}",
+  "SGLang-Container wurde nicht bereit: {exc}": "SGLang container did not become ready: {exc}",
   "Download bei der Einrichtung; Wiederverwendung im Benchmark": "Download during setup; reuse in the benchmark",
   "Ausgewaehlte Hugging-Face-Modelle werden jetzt heruntergeladen.": "Selected Hugging Face models will now be downloaded.",
   "Hugging-Face-Modell {index}/{total} herunterladen: {model}": "Downloading Hugging Face model {index}/{total}: {model}",

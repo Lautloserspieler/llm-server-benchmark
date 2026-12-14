@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### SGLang backend skeleton (#203)
+
+- New module `llmbench/backends/sglang.py` (preview): container lifecycle, model mount, health check and OpenAI-compatible load test, modeled on the vLLM backend. The image is pinned by tag and digest (`lmsysorg/sglang`); launch flags come from the SGLang documentation and are not yet verified on hardware.
+- `backend setup`/`remove` know SGLang internally (container `llmbench-sglang`, volume `llmbench-sglang-cache`). The backend is deliberately not selectable yet (not in `SUPPORTED_BACKENDS`/`VALID_BACKENDS`) and reports no capabilities until validated on hardware.
+
 ### Token calibration (#197)
 
 - New module `llmbench/token_calibration.py`: requested, locally counted and server-consumed input tokens are stored separately, with tokenizer source/version and a state of `exact`, `truncated`, `mismatch` or `unverified` plus a machine-readable reason. Server-side truncation is detected and never reported as verified; non-model-specific counters (such as the reference counter) never reach `exact`. Missing, malformed or oversized input yields a typed status instead of invented values.

@@ -167,7 +167,7 @@ def test_get_backend_dispatches_to_ollama():
 
 def test_get_backend_rejects_unknown_backend():
     with pytest.raises(ValueError, match="Unbekanntes Backend"):
-        get_backend({"tools": _tools(backend="sglang")})
+        get_backend({"tools": _tools(backend="not-a-backend")})
 
 
 def test_model_meta_preserves_remote_container_model_reference(tmp_path):

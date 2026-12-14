@@ -4,8 +4,11 @@ Duenne Orchestrierungsschicht ueber ``docker_backend.py`` - im Geiste analog zu
 ``llama_cpp_setup.py``, nur dass die "Installation" hier aus einem Image-Pull
 besteht statt aus Download/Build von Binaries.
 
-Neue Backends (z. B. SGLang) brauchen spaeter nur einen weiteren Eintrag in
-``BACKEND_IMAGES``/``BACKEND_VOLUMES``, keine Aenderung an der Logik.
+Neue Backends brauchen nur einen weiteren Eintrag in ``BACKEND_IMAGES``/
+``BACKEND_CONTAINERS``/``BACKEND_VOLUMES``, keine Aenderung an der Logik.
+Backends in der Vorschau (``PREVIEW_*``, aktuell SGLang) lassen sich bereits
+installieren und entfernen, sind aber noch nicht waehlbar: ``SUPPORTED_BACKENDS``
+(CLI-Auswahl, interaktive Auswahl, ``doctor``) enthaelt sie bewusst nicht.
 """
 
 from __future__ import annotations
@@ -24,6 +27,8 @@ LogFn = Callable[[str], None]
 
 DEFAULT_VLLM_IMAGE = "vllm/vllm-openai:v0.32.0@sha256:befccf0e7e4089aa23926bb6f887a85c0d46c2a99e6de5c5ffdf5cb7957c5b34"
 DEFAULT_OLLAMA_IMAGE = "ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429"
+# Manifest-Liste (linux/amd64 + linux/arm64) von lmsysorg/sglang v1.0.0, Stand 2026-12-01.
+DEFAULT_SGLANG_IMAGE = "lmsysorg/sglang:v1.0.0@sha256:02dea624d027bf1ecd8bbab4638b7c8481f8bb90a882c5b187e609c6b7110c97"
 
 # Standard-Image je Backend. Ueber ToolsConfig bzw. --image uebersteuerbar.
 BACKEND_IMAGES: dict[str, str] = {
@@ -48,13 +53,23 @@ BACKEND_VOLUMES: dict[str, str] = {
 
 SUPPORTED_BACKENDS = tuple(sorted(BACKEND_IMAGES))
 
+# Vorschau-Backends: Installieren/Entfernen funktioniert, Auswahl noch nicht.
+# Beim Beta-Release wandern die Eintraege in die Tabellen oben.
+PREVIEW_BACKEND_IMAGES: dict[str, str] = {"sglang": DEFAULT_SGLANG_IMAGE}
+PREVIEW_BACKEND_CONTAINERS: dict[str, str] = {"sglang": "llmbench-sglang"}
+PREVIEW_BACKEND_VOLUMES: dict[str, str] = {"sglang": "llmbench-sglang-cache"}
+
+_ALL_IMAGES = {**BACKEND_IMAGES, **PREVIEW_BACKEND_IMAGES}
+_ALL_CONTAINERS = {**BACKEND_CONTAINERS, **PREVIEW_BACKEND_CONTAINERS}
+_ALL_VOLUMES = {**BACKEND_VOLUMES, **PREVIEW_BACKEND_VOLUMES}
+
 
 def _noop(_msg: str) -> None:
     return None
 
 
 def _check_name(name: str) -> str:
-    if name not in BACKEND_IMAGES:
+    if name not in _ALL_IMAGES:
         raise ValueError(
             _("Unbekanntes Backend: {name}. Erlaubt: {allowed}").format(
                 name=repr(name), allowed=", ".join(SUPPORTED_BACKENDS)
@@ -64,7 +79,7 @@ def _check_name(name: str) -> str:
 
 
 def default_image(name: str) -> str:
-    return BACKEND_IMAGES[_check_name(name)]
+    return _ALL_IMAGES[_check_name(name)]
 
 
 def image_tag(image: str) -> str:
@@ -75,11 +90,11 @@ def image_tag(image: str) -> str:
 
 
 def container_name(name: str) -> str:
-    return BACKEND_CONTAINERS[_check_name(name)]
+    return _ALL_CONTAINERS[_check_name(name)]
 
 
 def volume_name(name: str) -> str:
-    return BACKEND_VOLUMES[_check_name(name)]
+    return _ALL_VOLUMES[_check_name(name)]
 
 
 def state_dir(name: str, root: Path | str) -> Path:

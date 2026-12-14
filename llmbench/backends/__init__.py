@@ -43,6 +43,10 @@ def get_backend_capabilities(cfg: dict[str, Any]) -> BackendCapabilities:
         from .ollama import OllamaBackend
 
         return OllamaBackend.capabilities
+    if name == "sglang":
+        from .sglang import SglangBackend
+
+        return SglangBackend.capabilities
     raise ValueError(f"Unbekanntes Backend: {name!r}. Erlaubt: llama_cpp, vllm, ollama")
 
 
@@ -71,6 +75,16 @@ def get_backend(cfg: dict[str, Any]) -> BenchmarkBackend:
 
         return OllamaBackend(
             tools.get("ollama_image") or DEFAULT_OLLAMA_IMAGE,
+            endpoint_cfg=cfg.get("endpoint") or {},
+            root=Path(cfg.get("_config_dir") or "."),
+        )
+
+    if name == "sglang":
+        from ..backend_setup import DEFAULT_SGLANG_IMAGE
+        from .sglang import SglangBackend
+
+        return SglangBackend(
+            tools.get("sglang_image") or DEFAULT_SGLANG_IMAGE,
             endpoint_cfg=cfg.get("endpoint") or {},
             root=Path(cfg.get("_config_dir") or "."),
         )

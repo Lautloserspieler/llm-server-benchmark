@@ -58,7 +58,7 @@ def docker(monkeypatch):
 
 def test_unknown_backend_is_rejected(tmp_path: Path):
     with pytest.raises(ValueError, match="Unbekanntes Backend"):
-        backend_setup.ensure_backend("sglang", tmp_path)
+        backend_setup.ensure_backend("not-a-backend", tmp_path)
 
 
 def test_supported_backends_include_vllm_and_ollama():

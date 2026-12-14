@@ -11,6 +11,12 @@
 - Ctrl+C during a run ends the llama-bench process, removes the status line and reports the abort with exit code 130 instead of a stack trace.
 - Model download: exactly one bar per model with model name, percentage, size, speed and remaining time. The duplicate helper bars of huggingface_hub (`Reconstruction complete`, `Fetching N files`) are hidden, the bar disappears after the model and no longer overlaps the text lines. One completion line per model with size, duration and speed, and an `[n/N]` counter only for models that really need downloading. Without a terminal only the text lines are printed. The download itself is unchanged; all new texts are bilingual (DE/EN).
 
+### SGLang: streaming, telemetry and context probe (#204)
+
+- `SglangBackend.probe_context` uses the generic HTTP probe with failure classification (context exceeded, out of memory, server error, connection), as vLLM does. Streaming (SSE with time to first token and server-side token counts) and resource telemetry of the container process come from the shared HTTP benchmark path.
+- New tests run against a real local OpenAI-compatible fake server (no Docker, no GPU): streaming run, bearer header, server error, telemetry with and without a PID, context probe. `llmbench/backends/sglang.py` is now in `CRITICAL_MODULES`.
+- SGLang stays a non-selectable preview with no reported capabilities until terminal UI, reports and hardware validation (#205) follow.
+
 ### Trace replay and fault injection (#199)
 
 - New module `llmbench/trace_replay.py`: replays JSONL traces (`offset_s`, optional `input_tokens`, `output_tokens`, `id`) at their stored times and in stored order. The trace is read line by line; memory depends only on concurrency and queue size, not on trace length (tested with a simulated 100,000-request trace). The replay manifest (SHA-256, count, duration, token totals) serves as provenance.

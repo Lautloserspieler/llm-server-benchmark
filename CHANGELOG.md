@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### Token-Kalibrierung (#197)
+
+- Neues Modul `llmbench/token_calibration.py`: angeforderte, lokal gezaehlte und vom Server verbrauchte Eingabetokens werden getrennt gespeichert, mit Tokenizer-Quelle/-Version und Status `exact`, `truncated`, `mismatch` oder `unverified` samt maschinenlesbarem Grund. Serverseitiges Kuerzen wird erkannt und nie als verifiziert gemeldet; nicht modellspezifische Zaehler (z. B. der Referenzzaehler) erreichen nie `exact`. Fehlende, fehlerhafte oder zu grosse Eingaben ergeben einen typisierten Status statt erfundener Werte.
+- Optionale Adapter ohne neue Pflichtabhaengigkeit und ohne Online-Zugriff: lokales `tokenizer.json` (Extra `pip install -e ".[calibration]"`) und der `/tokenize`-Endpunkt eines laufenden llama.cpp-Servers. Deterministische Fixtures (Englisch, Deutsch, Code, mehrsprachig, Spezialtokens) und `fit_text_to_tokens` fuer Zielgroessen wie 512/4096/8192. Noch nicht in Runner, CLI oder Reports eingebunden.
+
 ### Anfrageebene: Latenz, SLO und Goodput (#196)
 
 - Neues Modul `llmbench/request_metrics.py` (nur Berechnung, kein Netzwerk/keine GPU): TTFT, TPOT, ITL und E2E je Anfrage, P50/P95/P99, SLO-Pruefung je Workload sowie Request- und Token-Goodput neben dem Gesamtdurchsatz. Nicht ableitbare Werte sind `None` mit Begruendung (`unavailable`), nie 0. Ist ein konfigurierter Grenzwert nicht pruefbar, gilt die Anfrage als `unverifiable` statt als bestanden. Wiederholungen zaehlen einmal (letzter Versuch), Warmup ist ausgeschlossen. Noch nicht in Runner, CLI oder Reports eingebunden.

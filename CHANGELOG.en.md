@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### Token calibration (#197)
+
+- New module `llmbench/token_calibration.py`: requested, locally counted and server-consumed input tokens are stored separately, with tokenizer source/version and a state of `exact`, `truncated`, `mismatch` or `unverified` plus a machine-readable reason. Server-side truncation is detected and never reported as verified; non-model-specific counters (such as the reference counter) never reach `exact`. Missing, malformed or oversized input yields a typed status instead of invented values.
+- Optional adapters with no new mandatory dependency and no online lookup: a local `tokenizer.json` (extra `pip install -e ".[calibration]"`) and the `/tokenize` endpoint of a running llama.cpp server. Deterministic fixtures (English, German, code, multilingual, special tokens) and `fit_text_to_tokens` for targets such as 512/4096/8192. Not yet wired into the runner, CLI or reports.
+
 ### Request level: latency, SLO and Goodput (#196)
 
 - New module `llmbench/request_metrics.py` (computation only, no network/GPU): per-request TTFT, TPOT, ITL and E2E, P50/P95/P99, per-workload SLO checks, and Request and Token Goodput alongside total throughput. Values that cannot be derived are `None` with a reason (`unavailable`), never 0. If a configured threshold cannot be checked the request is `unverifiable` rather than passing. Retries count once (last attempt), warmup is excluded. Not yet wired into the runner, CLI or reports.

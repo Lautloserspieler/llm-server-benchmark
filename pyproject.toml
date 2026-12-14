@@ -21,6 +21,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Optional exact token counting from a local tokenizer.json (no download, not needed by default).
+calibration = [
+  "tokenizers>=0.15"
+]
 dev = [
   "build>=1.2",
   "mypy>=1.11",

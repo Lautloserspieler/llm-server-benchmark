@@ -74,7 +74,9 @@ class TokenizerAdapter(Protocol):
     version: str
     model_specific: bool
 
-    def count(self, text: str, add_special: bool = False) -> int: ...
+    def count(self, text: str, add_special: bool = False) -> int:
+        """Return the token count of ``text`` or raise :class:`TokenizerError`."""
+        raise NotImplementedError
 
 
 def checked_count(value: Any) -> int:

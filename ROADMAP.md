@@ -95,23 +95,24 @@ oder Runner-Integration. Siehe [docs/architecture/](docs/architecture/README.md)
 
 ## Aktueller Entwicklungspfad: 1.7.0 bis 2.0.0
 
-Die Projektversion ist weiterhin **1.6.5**. Arbeiten fuer 1.7.0 sind auf `main`
-integriert; die Release-Abnahme ist noch offen. Release-Nummern beschreiben
-geplanten Umfang und keine zugesagten Termine.
+Die Projektversion ist **1.7.0** (veroeffentlicht am 2026-12-14). Naechster
+Schwerpunkt ist 1.8.0. Release-Nummern beschreiben geplanten Umfang und keine
+zugesagten Termine.
 
 | Release | Schwerpunkt | Tracking |
 | --- | --- | --- |
-| 1.7.0 | llama.cpp, vLLM und Ollama stabilisieren; HTTP-Probes, Telemetrie, Plattformen, Hardwareabnahme; TGI entfernen | [#116](https://github.com/Lautloserspieler/llm-server-benchmark/issues/116), #121–#124; TGI-Validierung #120 entfaellt durch #167 |
+| 1.7.0 ✅ (2026-12-14) | llama.cpp, vLLM und Ollama stabilisieren; HTTP-Probes, Telemetrie, Plattformen, Hardwareabnahme; TGI entfernen | [#116](https://github.com/Lautloserspieler/llm-server-benchmark/issues/116), #121–#124; TGI-Validierung #120 entfaellt durch #167 |
 | 1.8.0 | Tokenkalibrierung, Lastprofile, SLO/Goodput und Reports; SGLang-Beta einfuehren | [#117](https://github.com/Lautloserspieler/llm-server-benchmark/issues/117), #125–#128, [#167](https://github.com/Lautloserspieler/llm-server-benchmark/issues/167) |
 | 1.9.0 | Adaptive Kapazitaet, Engine-Vergleich, Multi-Turn und Statistik; SGLang-Integration und Stabilitaet vervollstaendigen | [#118](https://github.com/Lautloserspieler/llm-server-benchmark/issues/118), #129–#132, #167 |
 | 2.0.0 | Multimodale Orchestrierung, STT, TTS, Bild, OCR, Embeddings und Abnahme | [#119](https://github.com/Lautloserspieler/llm-server-benchmark/issues/119), #133–#139 |
 
-Fuer 1.7.0 bleiben insbesondere CUDA und Windows auf echter Hardware, eine zweite
-Ollama-Version, die geforderten Kontextstufen, wiederholte Referenzmessungen und
-nachpruefbare Langzeit-Soak-Artefakte offen. AMD/Intel werden bei verfuegbarer
-Hardware geprueft und andernfalls als nicht getestet ausgewiesen. Details und
-der Abgleich der weiterhin offenen Issues stehen im
-[Qualifikationsprotokoll](docs/validation/v1.7.0-qualification.md).
+1.7.0 wurde mit eingeschraenktem Freigabeumfang veroeffentlicht: Der Messlauf
+wurde nach 31 Minuten 5 Sekunden vorzeitig beendet; es gibt keinen bestandenen
+Vier- oder Achtstundenlauf. Physische Linux-, Ollama/vLLM- und AMD/Intel-
+Qualifikation sind nicht belegt und werden bei verfuegbarer Hardware nachgeholt
+oder als nicht getestet ausgewiesen. Details stehen im
+[Qualifikationsprotokoll](docs/validation/v1.7.0-qualification.md) und im
+[Changelog](CHANGELOG.md).
 
 ## Bereits integrierte Grundlagen
 

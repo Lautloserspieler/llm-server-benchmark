@@ -92,23 +92,23 @@ or runner integration. See [docs/architecture/](docs/architecture/README.en.md).
 
 ## Current development path: 1.7.0 to 2.0.0
 
-The project version is still **1.6.5**. Work for 1.7.0 is integrated on `main`,
-but release acceptance remains open. Release numbers describe planned scope,
-not promised delivery dates.
+The project version is **1.7.0** (released 2026-12-14). The next focus is 1.8.0.
+Release numbers describe planned scope, not promised delivery dates.
 
 | Release | Focus | Tracking |
 | --- | --- | --- |
-| 1.7.0 | Stabilize llama.cpp, vLLM and Ollama; HTTP probes, telemetry, platforms, hardware qualification; remove TGI | [#116](https://github.com/Lautloserspieler/llm-server-benchmark/issues/116), #121–#124; TGI validation #120 dropped by #167 |
+| 1.7.0 ✅ (2026-12-14) | Stabilize llama.cpp, vLLM and Ollama; HTTP probes, telemetry, platforms, hardware qualification; remove TGI | [#116](https://github.com/Lautloserspieler/llm-server-benchmark/issues/116), #121–#124; TGI validation #120 dropped by #167 |
 | 1.8.0 | Token calibration, traffic profiles, SLO/Goodput and reports; introduce SGLang beta | [#117](https://github.com/Lautloserspieler/llm-server-benchmark/issues/117), #125–#128, [#167](https://github.com/Lautloserspieler/llm-server-benchmark/issues/167) |
 | 1.9.0 | Adaptive capacity, engine comparisons, multi-turn and statistics; complete SGLang integration and stability validation | [#118](https://github.com/Lautloserspieler/llm-server-benchmark/issues/118), #129–#132, #167 |
 | 2.0.0 | Multimodal orchestration, STT, TTS, images, OCR, embeddings and qualification | [#119](https://github.com/Lautloserspieler/llm-server-benchmark/issues/119), #133–#139 |
 
-The remaining 1.7.0 work includes real CUDA and Windows hardware runs, a second
-Ollama version, required context sizes, repeated reference measurements, and
-inspectable long-soak artifacts. AMD/Intel are tested where hardware is available
-and otherwise explicitly marked untested. Details and reconciliation of the
-still-open issues are in the
-[qualification protocol](docs/validation/v1.7.0-qualification.md).
+1.7.0 was released with a restricted qualification scope: the measured run was
+stopped early after 31 minutes 5 seconds, and there is no passed four- or
+eight-hour run. Physical Linux, Ollama/vLLM and AMD/Intel qualification are not
+evidenced and will be done where hardware is available or explicitly marked
+untested. Details are in the
+[qualification protocol](docs/validation/v1.7.0-qualification.md) and the
+[changelog](CHANGELOG.en.md).
 
 ## Foundations already integrated
 

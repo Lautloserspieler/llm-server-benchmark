@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+### Trace-Replay und Fehlerinjektion (#199)
+
+- Neues Modul `llmbench/trace_replay.py`: spielt JSONL-Traces (`offset_s`, optional `input_tokens`, `output_tokens`, `id`) zu den gespeicherten Zeiten und in gespeicherter Reihenfolge ab. Der Trace wird zeilenweise gelesen; der Speicherbedarf haengt nur von Nebenlaeufigkeit und Warteschlange ab, nicht von der Tracelaenge (Test mit simulierten 100.000 Requests). Das Replay-Manifest (SHA-256, Anzahl, Dauer, Token-Summen) dient als Provenienz.
+- Jeder geplante Request endet in genau einem Ergebnis (`completed`, Fehlerart, `cancelled` oder `missed`); `all_accounted` prueft die Summe. Ueberlast des Lastgenerators (verpasste Ankuenfte, Wartezeit auf Client-Slots, verspaeteter Dispatcher) wird als `generator_saturated` markiert und nie als Engine-Fehler gezaehlt; die Abweichung von den gespeicherten Zeiten wird gegen `tolerance_s` (Standard 0,05 s) geprueft.
+- Deterministische Fehlerinjektion (`FaultPlan`, Seed Pflicht): HTTP 429/503, Timeout, Abbruch, haengender Stream und abgebrochene Verbindung. `stop` bricht laufende, wartende und noch nicht gestartete Requests ab.
+- Noch nicht in Runner, CLI oder Reports eingebunden.
+
 ### Deterministischer Lastplaner (#198)
 
 - Neues Modul `llmbench/load_scheduler.py`: Closed-Loop-Nebenlaeufigkeit, konstante Ankunftsrate und Poisson-Ankuenfte mit Pflicht-Seed (`random.Random(seed)`, identischer Plan bei identischem Seed). Der Seed und alle Parameter stehen in der Provenienz. Zeitstempel (`scheduled_at`, `sent_at`, `completed_at`, `error_at`) nutzen die Feldnamen von `request_metrics.RequestTrace`.

@@ -27,6 +27,7 @@ CRITICAL_MODULES = (
     "llmbench/request_metrics.py",
     "llmbench/token_calibration.py",
     "llmbench/load_scheduler.py",
+    "llmbench/trace_replay.py",
     "llmbench/telemetry.py",
     "llmbench/telemetry_reporting.py",
 )

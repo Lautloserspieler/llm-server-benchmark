@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### Deterministischer Lastplaner (#198)
+
+- Neues Modul `llmbench/load_scheduler.py`: Closed-Loop-Nebenlaeufigkeit, konstante Ankunftsrate und Poisson-Ankuenfte mit Pflicht-Seed (`random.Random(seed)`, identischer Plan bei identischem Seed). Der Seed und alle Parameter stehen in der Provenienz. Zeitstempel (`scheduled_at`, `sent_at`, `completed_at`, `error_at`) nutzen die Feldnamen von `request_metrics.RequestTrace`.
+- Begrenzte Warteschlange und Nebenlaeufigkeit mit Backpressure; verpasste Ankuenfte werden gemeldet statt verschluckt. Ueberlastung des Lastgenerators (`client_concurrency_limit`, `dispatcher_late`, `arrivals_missed`) wird als `generator_saturated` markiert und nie als Engine-Fehler gezaehlt.
+- Noch nicht in Runner, CLI oder Reports eingebunden; Tests laufen deterministisch auf einer virtuellen Uhr.
+
 ### SGLang-Backend-Skelett (#203)
 
 - Neues Modul `llmbench/backends/sglang.py` (Vorschau): Container-Lebenszyklus, Modell-Mount, Health-Check und OpenAI-kompatibler Lasttest analog zum vLLM-Backend. Das Image ist per Tag und Digest festgelegt (`lmsysorg/sglang`); Start-Flags stammen aus der SGLang-Dokumentation und sind noch nicht auf Hardware verifiziert.

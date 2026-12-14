@@ -50,3 +50,9 @@ Every derived efficiency or telemetry value must retain enough metadata to ident
 - whether the value was directly observed or calculated.
 
 This provenance is part of comparability and must not be lost in reporting.
+
+## Device identity and partial failures
+
+AMD retains discovered card IDs across sampling rounds. Missing cards and failed CLI calls produce empty slots rather than shifting subsequent GPUs. CompositeProvider reserves global slots by provider and local device ID; newly discovered devices append. It copies samples instead of mutating upstream indices.
+
+NVML sensors are read independently: an unavailable temperature sensor preserves memory, utilization and power readings. Invalid numeric sensor values become `null`; power integration bridges neither invalid values nor sampling gaps. Mocked AMD/Intel response tests do not replace physical hardware qualification.

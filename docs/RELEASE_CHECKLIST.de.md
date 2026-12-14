@@ -96,13 +96,10 @@ Vor einem Release oder einer öffentlichen Demo:
 - [ ] Nur v1.7.0: Die Nachweisliste in [`docs/validation/v1.7.0-qualification.md`](validation/v1.7.0-qualification.md) ist mit echten Messprotokollen ausgefüllt (kein Abhaken ohne Hardware-Nachweis)
 - [ ] v1.7.0 umfasst llama.cpp, vLLM und Ollama; veraltete TGI-Validierungs-/Abhaengigkeitseintraege in #116/#120/#124 sind mit #167 abgeglichen
 - [ ] Geforderte Ollama-Versions-/Kontext-/CPU-/GPU-Kombinationen und fuenf unabhaengige Referenzwiederholungen haben pruefbare Ergebnisse
-- [ ] Zum 8-Stunden-Soak sind Ergebnis-, Telemetrie- und Cleanup-Artefakte beigefuegt; eine Maintainer-Angabe bleibt von pruefbaren Nachweisen unterscheidbar
+- [ ] Nutzerseitig freigegebene Testdauer und vorzeitige Beendigung sind mit tatsaechlicher Laufzeit, Telemetrie und Cleanup belegt; ein verkuerzter Lauf wird nie als vier/acht Stunden gewertet
 - [ ] Nicht verfuegbare AMD-/Intel-Hardware ist ausdruecklich nicht getestet; implementierte Provider und gruene CI werden nicht als Hardwarequalifikation beworben
 
-TGI-Entfernung und SGLang-Beta sind fuer 1.8.0 geplant, vollstaendige
-SGLang-Integration und Stabilitaetsvalidierung fuer 1.9.0. SGLang ist noch nicht
-auswaehlbar und gehoert nicht zur 1.7.0-Abnahmematrix. Der aktuelle Smoke-Standard
-enthaelt weiterhin TGI; aktive Backends deshalb gezielt auswaehlen:
+TGI ist in 1.7.0 entfernt. SGLang-Beta bleibt fuer 1.8.0 und die vollstaendige Integration/Stabilitaetsvalidierung fuer 1.9.0 geplant; SGLang ist in 1.7.0 nicht auswaehlbar. Smoke-Tests verwenden standardmaessig die aktiven Adapter llama.cpp, Ollama und vLLM. Eine ausdrueckliche Auswahl ist ebenfalls moeglich:
 
 ```bash
 python scripts/smoke_all_backends.py --backends llama_cpp ollama vllm --cycles 10 --device gpu --output results/qualification/cycles

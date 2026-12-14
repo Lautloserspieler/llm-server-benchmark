@@ -1,7 +1,10 @@
 import asyncio
 import json
+import threading
 from pathlib import Path
 from types import SimpleNamespace
+
+import pytest
 
 from llmbench.backends.capabilities import BackendCapabilities
 from llmbench.stress import oom, ttft
@@ -190,3 +193,105 @@ def test_runner_model_meta_uses_same_reference_rule(tmp_path, monkeypatch):
     cfg = {"_config_dir": str(cfg_dir), "project": {"hash_models": False}, "endpoint": {}, "tools": {"backend": "vllm"}}
     meta = _model_meta({"name": "M", "path": "models/m.gguf"}, cfg)
     assert meta["path"] == str((cfg_dir / "models" / "m.gguf").resolve())
+
+
+def test_explicit_oom_levels_include_1024_without_changing_default_sweep():
+    assert oom._context_levels({"stress": {"oom_contexts": [8192, 1024, 512, 4096, 1024]}}) == [1024, 4096, 8192]
+    assert oom._context_levels({}) == oom.DEFAULT_OOM_CONTEXTS
+    assert oom._context_levels({"stress": {"oom_contexts": oom.LEGACY_OOM_CONTEXTS}}) == oom.DEFAULT_OOM_CONTEXTS
+
+
+def test_oom_measures_full_startup_and_keeps_largest_consumed_context(monkeypatch, tmp_path):
+    clock = [0.0]
+    stopped = []
+    measured = iter([1500, 1000])
+    cfg = _config()
+    cfg["stress"] = {"oom_contexts": [1024, 4096]}
+
+    class Backend(_FakeTtftBackend):
+        capabilities = BackendCapabilities(endpoint=True, oom_probe=True)
+
+        def start_server(self, *_args, **_kwargs):
+            clock[0] += 5.0  # Includes Ollama's synchronous preparation.
+            return SimpleNamespace(pid=1234), "fake server"
+
+        def wait_health(self, *_args, **_kwargs):
+            clock[0] += 2.0
+            return 2.0
+
+        async def probe_context(self, _url, target, _cfg):
+            clock[0] += 3.0
+            return {"ok": True, "actual_prompt_tokens": next(measured), "target_prompt_tokens": target,
+                    "duration_seconds": 3.0}
+
+        def stop_server(self, proc):
+            stopped.append(proc.pid)
+
+    async def no_sleep(_seconds):
+        pass
+
+    monkeypatch.setattr(oom, "time", SimpleNamespace(perf_counter=lambda: clock[0]))
+    monkeypatch.setattr(oom, "load_config", lambda _path: cfg)
+    monkeypatch.setattr(oom, "get_backend", lambda _cfg: Backend())
+    monkeypatch.setattr(oom, "backend_name", lambda _cfg: "ollama")
+    monkeypatch.setattr(oom.asyncio, "sleep", no_sleep)
+
+    assert asyncio.run(oom.run_oom_stress("ignored.yaml", tmp_path)) == 0
+    doc = json.loads((tmp_path / "oom.json").read_text(encoding="utf-8"))
+    assert doc["max_stable_prompt_tokens"] == 1500
+    assert [level["context_target"] for level in doc["levels"]] == [1024, 4096]
+    assert [level["cold_start_seconds"] for level in doc["levels"]] == [7.0, 7.0]
+    assert [level["probe"]["duration_seconds"] for level in doc["levels"]] == [3.0, 3.0]
+    assert stopped == [1234, 1234]
+
+
+@pytest.mark.parametrize("late_failure", [False, True])
+def test_oom_cancelled_start_cleans_up_a_handle_returned_late(monkeypatch, tmp_path, late_failure):
+    started = threading.Event()
+    release = threading.Event()
+    created = threading.Event()
+    handle = SimpleNamespace(pid=1234)
+    stopped = []
+    owned = [False]
+    cfg = _config()
+    cfg["stress"] = {"oom_contexts": [1024]}
+
+    class Backend(_FakeTtftBackend):
+        capabilities = BackendCapabilities(endpoint=True, oom_probe=True)
+
+        def start_server(self, *_args, **_kwargs):
+            started.set()
+            assert release.wait(5)
+            owned[0] = True
+            created.set()
+            if late_failure:
+                raise RuntimeError("model preparation failed after cancellation")
+            return handle, "late server"
+
+        def stop_server(self, proc):
+            stopped.append(proc)
+            owned[0] = False
+
+    monkeypatch.setattr(oom, "load_config", lambda _path: cfg)
+    monkeypatch.setattr(oom, "get_backend", lambda _cfg: Backend())
+    monkeypatch.setattr(oom, "backend_name", lambda _cfg: "ollama")
+
+    async def scenario():
+        task = asyncio.create_task(oom.run_oom_stress("ignored.yaml", tmp_path))
+        try:
+            assert await asyncio.to_thread(started.wait, 5)
+            task.cancel()
+            await asyncio.sleep(0)  # Deliver cancellation while the worker is blocked.
+            release.set()
+            assert await asyncio.to_thread(created.wait, 5)
+            with pytest.raises(asyncio.CancelledError):
+                await task
+            if not late_failure:
+                assert handle in stopped
+            assert owned[0] is False
+        finally:
+            release.set()
+            if not task.done():
+                task.cancel()
+
+    asyncio.run(scenario())

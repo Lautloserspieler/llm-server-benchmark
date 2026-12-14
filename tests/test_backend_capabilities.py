@@ -5,7 +5,6 @@ import pytest
 from llmbench.backends.capabilities import BackendCapabilities
 from llmbench.backends.llama_cpp import LlamaCppBackend
 from llmbench.backends.ollama import OllamaBackend
-from llmbench.backends.tgi import TgiBackend
 from llmbench.backends.vllm import VllmBackend
 from llmbench.stress.base import require_capabilities
 
@@ -42,7 +41,6 @@ def test_vllm_declares_only_adapter_capabilities(tmp_path: Path):
     "factory",
     [
         lambda root: VllmBackend("vllm/vllm-openai:latest", root=root),
-        lambda root: TgiBackend("ghcr.io/huggingface/text-generation-inference:latest", root=root),
         lambda root: OllamaBackend("ollama/ollama:latest", root=root),
     ],
 )

@@ -1,0 +1,263 @@
+{
+  "format": "llmbench-functional-smoke-evidence-v1",
+  "recorded_at": "2026-12-02T10:44:29.220973+00:00",
+  "source_base_commit": "5e82f86afb84b5da8e29704bfce1639e49b9e369",
+  "code_patch_sha256": "6e6081a4dedb3416679e809ef1212577553f68cab7e24106079af971dabab47c",
+  "project_version": "1.6.5",
+  "host": {
+    "os": "Windows",
+    "release": "11",
+    "python": "3.12.13"
+  },
+  "container_runtime": {
+    "type": "Docker Desktop Linux containers",
+    "engine_version": "29.9.3"
+  },
+  "gpu": {
+    "name": "NVIDIA GeForce RTX 5070",
+    "driver_version": "621.47",
+    "memory_mib": 12227
+  },
+  "backend_image": "vllm/vllm-openai:v0.32.0@sha256:befccf0e7e4089aa23926bb6f887a85c0d46c2a99e6de5c5ffdf5cb7957c5b34",
+  "model": {
+    "model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+    "files": [
+      {
+        "file": ".gitattributes",
+        "size": 1519,
+        "sha256": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361"
+      },
+      {
+        "file": "LICENSE",
+        "size": 11343,
+        "sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e"
+      },
+      {
+        "file": "README.md",
+        "size": 4917,
+        "sha256": "b19c806a904db6dc878a0462e70b551f6b7ac78dfbb88c2eb966ca2b9109ae15"
+      },
+      {
+        "file": "config.json",
+        "size": 659,
+        "sha256": "18e18afcaccafade98daf13a54092927904649e1dd4eba8299ab717d5d94ff45"
+      },
+      {
+        "file": "generation_config.json",
+        "size": 242,
+        "sha256": "e558847a8b4402616f1273797b015104dc266fe4b520056fca88823ba8f8ebe6"
+      },
+      {
+        "file": "merges.txt",
+        "size": 1671839,
+        "sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3"
+      },
+      {
+        "file": "model.safetensors",
+        "size": 988097824,
+        "sha256": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe"
+      },
+      {
+        "file": "tokenizer.json",
+        "size": 7031645,
+        "sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539"
+      },
+      {
+        "file": "tokenizer_config.json",
+        "size": 7305,
+        "sha256": "5b5d4f65d0acd3b2d56a35b56d374a36cbc1c8fa5cf3b3febbbfabf22f359583"
+      },
+      {
+        "file": "vocab.json",
+        "size": 2776833,
+        "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+      }
+    ]
+  },
+  "model_files_unchanged": true,
+  "context_size": 2048,
+  "profile": {
+    "name": "Smoke-GPU",
+    "gpu_layers": -1,
+    "tensor_parallel_size": 1,
+    "gpu_memory_utilization": 0.5,
+    "additional_args": [
+      "--enforce-eager",
+      "--max-num-seqs",
+      "1"
+    ]
+  },
+  "cycles": [
+    {
+      "cycle": 1,
+      "status": "passed",
+      "seconds": 248.672,
+      "phase": "done",
+      "phases": {
+        "prerequisites": 1.14,
+        "setup": 0.172,
+        "model": 0.0,
+        "start": 1.953,
+        "health": 209.719,
+        "generation": 34.063,
+        "cleanup": 1.625
+      },
+      "cleanup_error": null
+    },
+    {
+      "cycle": 2,
+      "status": "passed",
+      "seconds": 142.312,
+      "phase": "done",
+      "phases": {
+        "prerequisites": 0.968,
+        "setup": 0.141,
+        "model": 0.016,
+        "start": 1.171,
+        "health": 104.172,
+        "generation": 34.532,
+        "cleanup": 1.312
+      },
+      "cleanup_error": null
+    },
+    {
+      "cycle": 3,
+      "status": "passed",
+      "seconds": 166.344,
+      "phase": "done",
+      "phases": {
+        "prerequisites": 0.906,
+        "setup": 0.141,
+        "model": 0.0,
+        "start": 1.031,
+        "health": 123.344,
+        "generation": 39.297,
+        "cleanup": 1.625
+      },
+      "cleanup_error": null
+    },
+    {
+      "cycle": 4,
+      "status": "passed",
+      "seconds": 151.531,
+      "phase": "done",
+      "phases": {
+        "prerequisites": 1.031,
+        "setup": 0.172,
+        "model": 0.016,
+        "start": 1.343,
+        "health": 113.563,
+        "generation": 33.984,
+        "cleanup": 1.422
+      },
+      "cleanup_error": null
+    },
+    {
+      "cycle": 5,
+      "status": "passed",
+      "seconds": 139.203,
+      "phase": "done",
+      "phases": {
+        "prerequisites": 0.891,
+        "setup": 0.14,
+        "model": 0.0,
+        "start": 1.016,
+        "health": 102.187,
+        "generation": 33.625,
+        "cleanup": 1.344
+      },
+      "cleanup_error": null
+    },
+    {
+      "cycle": 6,
+      "status": "passed",
+      "seconds": 136.594,
+      "phase": "done",
+      "phases": {
+        "prerequisites": 0.922,
+        "setup": 0.156,
+        "model": 0.0,
+        "start": 1.078,
+        "health": 100.031,
+        "generation": 33.078,
+        "cleanup": 1.329
+      },
+      "cleanup_error": null
+    },
+    {
+      "cycle": 7,
+      "status": "passed",
+      "seconds": 136.828,
+      "phase": "done",
+      "phases": {
+        "prerequisites": 0.875,
+        "setup": 0.156,
+        "model": 0.0,
+        "start": 0.984,
+        "health": 100.938,
+        "generation": 32.515,
+        "cleanup": 1.36
+      },
+      "cleanup_error": null
+    },
+    {
+      "cycle": 8,
+      "status": "passed",
+      "seconds": 133.093,
+      "phase": "done",
+      "phases": {
+        "prerequisites": 0.89,
+        "setup": 0.157,
+        "model": 0.0,
+        "start": 1.031,
+        "health": 98.719,
+        "generation": 30.984,
+        "cleanup": 1.312
+      },
+      "cleanup_error": null
+    },
+    {
+      "cycle": 9,
+      "status": "passed",
+      "seconds": 131.297,
+      "phase": "done",
+      "phases": {
+        "prerequisites": 0.907,
+        "setup": 0.14,
+        "model": 0.0,
+        "start": 0.969,
+        "health": 96.422,
+        "generation": 31.469,
+        "cleanup": 1.39
+      },
+      "cleanup_error": null
+    },
+    {
+      "cycle": 10,
+      "status": "passed",
+      "seconds": 134.094,
+      "phase": "done",
+      "phases": {
+        "prerequisites": 0.875,
+        "setup": 0.141,
+        "model": 0.0,
+        "start": 0.922,
+        "health": 98.437,
+        "generation": 32.422,
+        "cleanup": 1.297
+      },
+      "cleanup_error": null
+    }
+  ],
+  "all_cycle_logs_present": true,
+  "owned_cycle_containers_remaining": 0,
+  "reproduction": "python scripts/smoke_all_backends.py --config benchmark.yaml --backends vllm --device gpu --cycles 10 --startup-timeout 600 --request-timeout 120 --output results/qualification/vllm-cycles --no-progress",
+  "limitations": [
+    "Functional startup/generation/cleanup check, not comparative performance qualification.",
+    "Some cycles overlapped automated CPU tests and normal desktop activity.",
+    "Windows host with Linux GPU containers; no bare-metal Linux GPU qualification.",
+    "No eight-hour soak or AMD/Intel physical-device qualification in this artifact."
+  ],
+  "sanitization": "Allowlisted excerpt of the local smoke report; local paths, container names and generated text omitted."
+}

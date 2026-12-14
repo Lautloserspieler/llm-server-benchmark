@@ -23,13 +23,6 @@ BACKENDS = {
                   "tests/test_runner.py", "tests/test_backend_setup.py"),
         "tag": re.compile(r"v\d+\.\d+\.\d+"),
     },
-    "tgi": {
-        "repo": "huggingface/text-generation-inference",
-        "image": "ghcr.io/huggingface/text-generation-inference",
-        "files": ("llmbench/config.py", "llmbench/backend_setup.py", "tests/test_config.py",
-                  "tests/test_runner.py"),
-        "tag": re.compile(r"v?\d+\.\d+\.\d+"),
-    },
 }
 RELEVANT = re.compile(
     r"api|server|infer|context|token|cuda|rocm|gpu|memory|cache|model|gguf|"
@@ -60,9 +53,8 @@ def current_reference(root: Path, backend: str) -> str:
     return match.group(1)
 
 
-def image_tag(backend: str, release_tag: str) -> str:
-    # TGI's GitHub release has a v prefix; its published image uses 3.x.y.
-    return release_tag.removeprefix("v") if backend == "tgi" else release_tag
+def image_tag(_backend: str, release_tag: str) -> str:
+    return release_tag
 
 
 def fetch_releases(backend: str, baseline: str) -> list[dict]:
@@ -79,7 +71,7 @@ def fetch_releases(backend: str, baseline: str) -> list[dict]:
             raise ValueError("Unexpected GitHub releases response")
         releases.extend(batch)
         if baseline != "latest" and any(
-            r.get("tag_name") == baseline or (backend == "tgi" and r.get("tag_name") == f"v{baseline}")
+            r.get("tag_name") == baseline
             for r in batch
         ):
             break
@@ -90,12 +82,11 @@ def fetch_releases(backend: str, baseline: str) -> list[dict]:
 
 def review(backend: str, releases: list[dict], baseline: str) -> dict:
     spec = BACKENDS[backend]
-    release_baseline = ("v" + baseline if backend == "tgi" and baseline != "latest"
-                        and not baseline.startswith("v") else baseline)
+    release_baseline = baseline
     if baseline != "latest" and not spec["tag"].fullmatch(release_baseline):
         raise ValueError(f"Invalid baseline {baseline}")
     # llama.cpp publishes numbered b-builds as GitHub prereleases. The b-tag
-    # itself is our candidate policy; vLLM and TGI require stable releases.
+    # itself is our candidate policy; vLLM requires stable releases.
     stable = [r for r in releases if not r.get("draft")
               and (backend == "llama_cpp" or not r.get("prerelease"))
               and spec["tag"].fullmatch(str(r.get("tag_name", "")))]

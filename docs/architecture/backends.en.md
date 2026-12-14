@@ -11,7 +11,6 @@ Examples:
 
 - llama.cpp — text generation
 - vLLM — text generation
-- TGI — retained text adapter being discontinued (see #167)
 - Ollama — text generation and potentially other model types later
 - faster-whisper — speech-to-text
 - Piper — text-to-speech
@@ -70,16 +69,16 @@ capability-based.
 
 Current adapter state:
 
-| Capability | llama.cpp | vLLM | TGI | Ollama |
-| --- | --- | --- | --- | --- |
-| endpoint | ✅ | ✅ | ✅ | ✅ |
-| streaming | ✅ | ✅ | ✅ | ✅ |
-| concurrency | ✅ | ✅ | ✅ | ✅ |
-| long_context | ✅ | ✅ | ✅ | ✅ |
-| kv_cache_observation | ✅ | ✅ | — | — |
-| oom_probe | ✅ | ✅ | ✅ | ✅ |
-| quantization | ✅ | — | — | — |
-| multi_model | ✅ | — | — | — |
+| Capability | llama.cpp | vLLM | Ollama |
+| --- | --- | --- | --- |
+| endpoint | ✅ | ✅ | ✅ |
+| streaming | ✅ | ✅ | ✅ |
+| concurrency | ✅ | ✅ | ✅ |
+| long_context | ✅ | ✅ | ✅ |
+| kv_cache_observation | ✅ | ✅ | — |
+| oom_probe | ✅ | ✅ | ✅ |
+| quantization | ✅ | — | — |
+| multi_model | ✅ | — | — |
 
 A missing check mark does not mean the upstream runtime can never perform that operation.
 It means the current llmbench adapter does not yet expose a reproducible benchmark contract
@@ -94,10 +93,7 @@ releases weekly. llama.cpp is already pinned in `llama-cpp-version.txt`. GitHub
 marks regular llama.cpp `b` builds as prereleases, so this backend uses the
 `b<number>` tag instead of GitHub's stable flag. vLLM and the other container
 images are pinned to a version and `sha256` digest; the bot's draft PR intentionally
-drops the old digest and requires a freshly resolved digest before merging. TGI
-is being discontinued under [#167](https://github.com/Lautloserspieler/llm-server-benchmark/issues/167)
-and is not monitored automatically or maintained as a legacy backend. Its current
-pin documents the retained adapter, not a commitment to further updates.
+drops the old digest and requires a freshly resolved digest before merging. TGI was removed in v1.7.0 under #167 and is no longer monitored or maintained.
 Documentation changes alone do not trigger a bump; unclear
 release notes require manual review.
 The bot runs code tests but no hardware benchmarks. Before merging, verify the
@@ -122,29 +118,9 @@ Relevant serve arguments:
 - `--max-model-len` (via `endpoint.context_size`)
 - `--gpu-memory-utilization`, `--dtype`, additional `profile.additional_args`
 
-### TGI
+### TGI migration
 
-The following describes the adapter still present in the code, not an active
-support commitment. TGI is not hardware-qualified for 1.7.0; removal and a
-SGLang beta are planned for 1.8.0 under #167. SGLang has no adapter yet.
-
-`TgiBackend` runs the official image `ghcr.io/huggingface/text-generation-inference`.
-The container listens internally on port 80 and is likewise published to the host port from
-`endpoint.base_url`. Like vLLM, TGI is measured through the OpenAI-compatible
-`/v1/completions` endpoint.
-
-Relevant launcher arguments:
-
-- `--model-id` (model reference, local or HuggingFace repo)
-- `--num-shard` (via `profile.tensor_parallel_size`)
-- `--quantize` (via `profile.quantization`)
-- `--max-input-tokens` (via `profile.max_input_length`)
-- `--max-total-tokens` (via `profile.max_total_tokens` or `endpoint.context_size`)
-- `--dtype`, additional `profile.additional_args`
-
-Currently the TGI adapter supports the base capabilities `endpoint`, `streaming`,
-`concurrency`, and `long_context`, plus the HTTP context/OOM probe (see below). KV-cache
-observation, local quantization comparison, and multi-model stress are not implemented.
+TGI was removed in v1.7.0 under [#167](https://github.com/Lautloserspieler/llm-server-benchmark/issues/167), including legacy support. The maintainer cited insufficient performance, reliability and maintainability. Existing `tools.backend: tgi` configurations are rejected; select llama.cpp, vLLM or Ollama and choose the matching model reference/profile. SGLang beta is planned for v1.8.0 and is not selectable yet. Historical TGI results remain readable. Previously downloaded Docker images and model volumes are left on disk; remove them explicitly with Docker if no longer needed.
 
 ### Ollama
 
@@ -191,8 +167,8 @@ quantization comparison, and multi-model stress are not exposed.
 
 ## Generic context/OOM probe over HTTP
 
-`oom_probe` is implemented for vLLM, TGI, and Ollama in `llmbench/backends/http_probe.py`.
-`llmbench.stress.oom` starts a fresh server per context level (TGI/vLLM with
+`oom_probe` is implemented for vLLM and Ollama in `llmbench/backends/http_probe.py`.
+`llmbench.stress.oom` starts a fresh server per context level (vLLM with
 `--max-total-tokens` / `--max-model-len`, Ollama with `options.num_ctx`), sends one
 non-streamed request with filler text, and stops the server afterwards, also after
 errors, timeouts, and cancellation. The token count comes from the server response
@@ -204,7 +180,7 @@ error text):
 | Category | Meaning |
 | --- | --- |
 | `out_of_memory` | Server reports a CUDA/memory error (e.g. `requires more system memory`) |
-| `context_exceeded` | Input exceeds the configured limit (e.g. TGI `Input validation error`) |
+| `context_exceeded` | Input exceeds the configured limit (e.g. `Input validation error`) |
 | `context_truncated` | Ollama silently truncated the prompt to `num_ctx`; does not count as passed |
 | `timeout` | Request timeout (`endpoint.timeout_seconds`) |
 | `connection_error` | Connection refused/dropped, typical after an OOM kill of the container |
@@ -219,7 +195,7 @@ error-text heuristic may drift with newer upstream versions and then falls back 
 `reason: backend_capability_missing`, exit code 2):
 
 - `quantization`: The comparison relies on local GGUF variants and llama-bench-shaped
-  results. vLLM/TGI quantize HF weights at runtime (`--quantization`/`--quantize`), and
+  results. vLLM quantize HF weights at runtime (`--quantization`), and
   Ollama only imports GGUF through its create API; no comparable, reproducible contract
   exists.
 - `multi_model`: Backend instances manage exactly one container (fixed container name, one

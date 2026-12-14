@@ -1,0 +1,1424 @@
+{
+  "format": "llmbench-telemetry-validation-v1",
+  "release_target": "1.7.0",
+  "source_base_commit": "3539ddf489918a5b46e57e4bf2b55b2cded1997f",
+  "source_file_sha256": {
+    "llmbench/telemetry.py": "91a5c90bbc12555bf41ab733265eb7bd790cda6027cbd79411302bca048689b6",
+    "llmbench/monitor.py": "7d3c2b9fdfb74c4e419fb9b7d933c02f6861528d173d2418a7a99f2eaad54b56"
+  },
+  "context": {
+    "platform": "Windows",
+    "python": "3.14.8",
+    "llmbench_version": "1.7.0",
+    "workload": "desktop background activity; no controlled inference workload",
+    "amd": "not_tested_no_hardware",
+    "intel": "not_tested_no_hardware"
+  },
+  "units": {
+    "util_gpu_percent": "percent",
+    "memory_used_bytes": "bytes",
+    "memory_total_bytes": "bytes",
+    "temperature_c": "celsius",
+    "power_w": "watt",
+    "energy_wh": "watt_hour",
+    "energy_j": "joule",
+    "frequency_mhz": "megahertz",
+    "interval": "seconds"
+  },
+  "telemetry_source": "nvml",
+  "sampling": {
+    "requested_interval_seconds": 0.5,
+    "sample_count": 40,
+    "observed_interval_mean_seconds": 0.5082340051282163,
+    "observed_interval_max_seconds": 0.5171812000007776,
+    "interval_jitter_seconds": 0.0044770754172919315,
+    "sampler_duration_mean_seconds": 0.002431382499935353,
+    "sampler_duration_max_seconds": 0.003202299998520175,
+    "sampler_overhead_fraction": 0.004783982329797016
+  },
+  "gpu_summary": [
+    {
+      "index": 0,
+      "sample_completeness": {
+        "util_gpu_percent": 1.0,
+        "memory_used_bytes": 1.0,
+        "temperature_c": 1.0,
+        "power_w": 1.0
+      },
+      "avg_util_gpu_percent": 4.325,
+      "max_util_gpu_percent": 6.0,
+      "avg_memory_used_bytes": 2288785817.6,
+      "max_memory_used_bytes": 2302771200.0,
+      "memory_total_bytes": 12820938752,
+      "avg_power_w": 30.798199999999998,
+      "max_power_w": 32.601,
+      "max_temperature_c": 35.0,
+      "energy_j": 609.6591735783154,
+      "energy_wh": 0.16934977043842095,
+      "energy_source": "sampled_power_integration",
+      "energy_coverage_seconds": 19.821126200000435
+    }
+  ],
+  "samples": [
+    {
+      "ts": 1796213531.5280282,
+      "monotonic_ts": 9414.3736352,
+      "sample_duration_seconds": 0.0017927000008057803,
+      "cpu_percent": 0.0,
+      "ram_used_bytes": 16714387456,
+      "ram_percent": 24.4,
+      "cpu": {
+        "util_percent": 0.0,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 4.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2302771200,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 32.126
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 32.126,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213532.036749,
+      "monotonic_ts": 9414.8814387,
+      "sample_duration_seconds": 0.0027098999998997897,
+      "cpu_percent": 18.8,
+      "ram_used_bytes": 16707706880,
+      "ram_percent": 24.3,
+      "cpu": {
+        "util_percent": 18.8,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 3.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2288877568,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 30.185
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 30.185,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213532.5487123,
+      "monotonic_ts": 9415.3939386,
+      "sample_duration_seconds": 0.0021732999994128477,
+      "cpu_percent": 10.4,
+      "ram_used_bytes": 16707637248,
+      "ram_percent": 24.3,
+      "cpu": {
+        "util_percent": 10.4,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 4.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2288877568,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 30.2
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 30.2,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213533.0569577,
+      "monotonic_ts": 9415.9013718,
+      "sample_duration_seconds": 0.0029853999985789414,
+      "cpu_percent": 13.8,
+      "ram_used_bytes": 16709029888,
+      "ram_percent": 24.3,
+      "cpu": {
+        "util_percent": 13.8,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 3.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2288877568,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 30.117
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 30.117,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213533.5659328,
+      "monotonic_ts": 9416.4106104,
+      "sample_duration_seconds": 0.00272190000032424,
+      "cpu_percent": 5.7,
+      "ram_used_bytes": 16692678656,
+      "ram_percent": 24.3,
+      "cpu": {
+        "util_percent": 5.7,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 4.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2293202944,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 28.811
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 28.811,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213534.0739446,
+      "monotonic_ts": 9416.9190855,
+      "sample_duration_seconds": 0.002258500000607455,
+      "cpu_percent": 24.2,
+      "ram_used_bytes": 16726257664,
+      "ram_percent": 24.4,
+      "cpu": {
+        "util_percent": 24.2,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 4.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2293202944,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 29.493
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 29.493,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213534.5804489,
+      "monotonic_ts": 9417.4257846,
+      "sample_duration_seconds": 0.0020636999997805106,
+      "cpu_percent": 17.2,
+      "ram_used_bytes": 16784596992,
+      "ram_percent": 24.5,
+      "cpu": {
+        "util_percent": 17.2,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 4.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2293334016,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 31.576
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 31.576,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213535.082334,
+      "monotonic_ts": 9417.9273043,
+      "sample_duration_seconds": 0.0024293000005854992,
+      "cpu_percent": 14.5,
+      "ram_used_bytes": 16824307712,
+      "ram_percent": 24.5,
+      "cpu": {
+        "util_percent": 14.5,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 3.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2293334016,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 30.344
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 30.344,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213535.5908551,
+      "monotonic_ts": 9418.435652,
+      "sample_duration_seconds": 0.0026027000003523426,
+      "cpu_percent": 25.7,
+      "ram_used_bytes": 16704061440,
+      "ram_percent": 24.3,
+      "cpu": {
+        "util_percent": 25.7,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 5.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2293334016,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 29.033
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 29.033,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213536.0973117,
+      "monotonic_ts": 9418.9419372,
+      "sample_duration_seconds": 0.0027738000007957453,
+      "cpu_percent": 15.7,
+      "ram_used_bytes": 16707813376,
+      "ram_percent": 24.3,
+      "cpu": {
+        "util_percent": 15.7,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 5.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2293334016,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 30.04
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 30.04,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213536.611383,
+      "monotonic_ts": 9419.4565684,
+      "sample_duration_seconds": 0.0022143999995023478,
+      "cpu_percent": 8.3,
+      "ram_used_bytes": 16703406080,
+      "ram_percent": 24.3,
+      "cpu": {
+        "util_percent": 8.3,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 4.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2288943104,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 29.86
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 29.86,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213537.1156685,
+      "monotonic_ts": 9419.9607666,
+      "sample_duration_seconds": 0.0023017000003164867,
+      "cpu_percent": 8.2,
+      "ram_used_bytes": 16688623616,
+      "ram_percent": 24.3,
+      "cpu": {
+        "util_percent": 8.2,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 4.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2288943104,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 29.744
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 29.744,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213537.6198926,
+      "monotonic_ts": 9420.4648735,
+      "sample_duration_seconds": 0.0024186000009649433,
+      "cpu_percent": 9.1,
+      "ram_used_bytes": 16701636608,
+      "ram_percent": 24.3,
+      "cpu": {
+        "util_percent": 9.1,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 5.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2285010944,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 31.039
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 31.039,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213538.1275496,
+      "monotonic_ts": 9420.9721698,
+      "sample_duration_seconds": 0.002779200000077253,
+      "cpu_percent": 14.3,
+      "ram_used_bytes": 16699019264,
+      "ram_percent": 24.3,
+      "cpu": {
+        "util_percent": 14.3,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 5.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2285010944,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 31.956
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 31.956,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213538.6310308,
+      "monotonic_ts": 9421.4761361,
+      "sample_duration_seconds": 0.002294100000653998,
+      "cpu_percent": 7.4,
+      "ram_used_bytes": 16702500864,
+      "ram_percent": 24.3,
+      "cpu": {
+        "util_percent": 7.4,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 4.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2285142016,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 32.178
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 32.178,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213539.136893,
+      "monotonic_ts": 9421.9810902,
+      "sample_duration_seconds": 0.003202299998520175,
+      "cpu_percent": 14.1,
+      "ram_used_bytes": 16728694784,
+      "ram_percent": 24.4,
+      "cpu": {
+        "util_percent": 14.1,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 5.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2285142016,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 31.628
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 31.628,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213539.6485274,
+      "monotonic_ts": 9422.493557,
+      "sample_duration_seconds": 0.002369899999393965,
+      "cpu_percent": 13.4,
+      "ram_used_bytes": 16797663232,
+      "ram_percent": 24.5,
+      "cpu": {
+        "util_percent": 13.4,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 4.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2280751104,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 31.473
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 31.473,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213540.148747,
+      "monotonic_ts": 9422.9941362,
+      "sample_duration_seconds": 0.002010499998505111,
+      "cpu_percent": 13.0,
+      "ram_used_bytes": 16820047872,
+      "ram_percent": 24.5,
+      "cpu": {
+        "util_percent": 13.0,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 4.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2280751104,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 31.063
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 31.063,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213540.657762,
+      "monotonic_ts": 9423.5025767,
+      "sample_duration_seconds": 0.002584500000011758,
+      "cpu_percent": 6.8,
+      "ram_used_bytes": 16707457024,
+      "ram_percent": 24.3,
+      "cpu": {
+        "util_percent": 6.8,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 5.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2280751104,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 30.356
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 30.356,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213541.169681,
+      "monotonic_ts": 9424.0149874,
+      "sample_duration_seconds": 0.0020934999993187375,
+      "cpu_percent": 11.8,
+      "ram_used_bytes": 16700784640,
+      "ram_percent": 24.3,
+      "cpu": {
+        "util_percent": 11.8,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 5.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2288943104,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 31.425
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 31.425,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213541.6823244,
+      "monotonic_ts": 9424.5275158,
+      "sample_duration_seconds": 0.0022081999995862134,
+      "cpu_percent": 7.2,
+      "ram_used_bytes": 16701435904,
+      "ram_percent": 24.3,
+      "cpu": {
+        "util_percent": 7.2,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 4.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2293202944,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 31.67
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 31.67,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213542.1906676,
+      "monotonic_ts": 9425.0358785,
+      "sample_duration_seconds": 0.002188899999964633,
+      "cpu_percent": 8.9,
+      "ram_used_bytes": 16691531776,
+      "ram_percent": 24.3,
+      "cpu": {
+        "util_percent": 8.9,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 4.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2293202944,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 31.057
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 31.057,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213542.6999352,
+      "monotonic_ts": 9425.5443759,
+      "sample_duration_seconds": 0.002958899998702691,
+      "cpu_percent": 10.5,
+      "ram_used_bytes": 16684486656,
+      "ram_percent": 24.3,
+      "cpu": {
+        "util_percent": 10.5,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 5.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2293334016,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 31.694
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 31.694,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213543.2034502,
+      "monotonic_ts": 9426.0484363,
+      "sample_duration_seconds": 0.002413700000033714,
+      "cpu_percent": 7.4,
+      "ram_used_bytes": 16693817344,
+      "ram_percent": 24.3,
+      "cpu": {
+        "util_percent": 7.4,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 3.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2293334016,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 31.034
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 31.034,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213543.7075677,
+      "monotonic_ts": 9426.5527128,
+      "sample_duration_seconds": 0.0022545000010723015,
+      "cpu_percent": 7.5,
+      "ram_used_bytes": 16696664064,
+      "ram_percent": 24.3,
+      "cpu": {
+        "util_percent": 7.5,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 3.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2288156672,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 29.414
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 29.414,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213544.2120602,
+      "monotonic_ts": 9427.0568009,
+      "sample_duration_seconds": 0.002658200000951183,
+      "cpu_percent": 11.1,
+      "ram_used_bytes": 16731381760,
+      "ram_percent": 24.4,
+      "cpu": {
+        "util_percent": 11.1,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 3.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2288877568,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 29.085
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 29.085,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213544.7148669,
+      "monotonic_ts": 9427.560186,
+      "sample_duration_seconds": 0.0020804999985557515,
+      "cpu_percent": 15.4,
+      "ram_used_bytes": 16806100992,
+      "ram_percent": 24.5,
+      "cpu": {
+        "util_percent": 15.4,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 3.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2288877568,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 30.242
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 30.242,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213545.231634,
+      "monotonic_ts": 9428.0769158,
+      "sample_duration_seconds": 0.002118099999279366,
+      "cpu_percent": 11.7,
+      "ram_used_bytes": 16689008640,
+      "ram_percent": 24.3,
+      "cpu": {
+        "util_percent": 11.7,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 5.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2288877568,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 29.778
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 29.778,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213545.745354,
+      "monotonic_ts": 9428.5901674,
+      "sample_duration_seconds": 0.0025858000008156523,
+      "cpu_percent": 10.7,
+      "ram_used_bytes": 16692879360,
+      "ram_percent": 24.3,
+      "cpu": {
+        "util_percent": 10.7,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 4.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2293202944,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 28.774
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 28.774,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213546.2583313,
+      "monotonic_ts": 9429.1033795,
+      "sample_duration_seconds": 0.0023511999988841126,
+      "cpu_percent": 9.1,
+      "ram_used_bytes": 16682565632,
+      "ram_percent": 24.3,
+      "cpu": {
+        "util_percent": 9.1,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 4.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2285010944,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 30.902
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 30.902,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213546.7658093,
+      "monotonic_ts": 9429.6108123,
+      "sample_duration_seconds": 0.002397100000962382,
+      "cpu_percent": 7.8,
+      "ram_used_bytes": 16679710720,
+      "ram_percent": 24.3,
+      "cpu": {
+        "util_percent": 7.8,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 5.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2293334016,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 31.891
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 31.891,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213547.2706647,
+      "monotonic_ts": 9430.1152569,
+      "sample_duration_seconds": 0.0028074000001652166,
+      "cpu_percent": 10.1,
+      "ram_used_bytes": 16682946560,
+      "ram_percent": 24.3,
+      "cpu": {
+        "util_percent": 10.1,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 5.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2285142016,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 31.181
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 31.181,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213547.782765,
+      "monotonic_ts": 9430.6275446,
+      "sample_duration_seconds": 0.002619799999592942,
+      "cpu_percent": 10.2,
+      "ram_used_bytes": 16675676160,
+      "ram_percent": 24.3,
+      "cpu": {
+        "util_percent": 10.2,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 6.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2285142016,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 31.515
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 31.515,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213548.2992594,
+      "monotonic_ts": 9431.1443449,
+      "sample_duration_seconds": 0.002314200000910205,
+      "cpu_percent": 8.1,
+      "ram_used_bytes": 16678297600,
+      "ram_percent": 24.3,
+      "cpu": {
+        "util_percent": 8.1,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 4.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2285142016,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 31.155
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 31.155,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213548.803574,
+      "monotonic_ts": 9431.6489282,
+      "sample_duration_seconds": 0.002045400000497466,
+      "cpu_percent": 7.6,
+      "ram_used_bytes": 16675061760,
+      "ram_percent": 24.3,
+      "cpu": {
+        "util_percent": 7.6,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 5.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2280685568,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 30.684
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 30.684,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213549.3082016,
+      "monotonic_ts": 9432.152833,
+      "sample_duration_seconds": 0.0027680000002874294,
+      "cpu_percent": 14.6,
+      "ram_used_bytes": 16730337280,
+      "ram_percent": 24.4,
+      "cpu": {
+        "util_percent": 14.6,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 5.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2280685568,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 31.225
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 31.225,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213549.823654,
+      "monotonic_ts": 9432.6683329,
+      "sample_duration_seconds": 0.0027205999995203456,
+      "cpu_percent": 13.4,
+      "ram_used_bytes": 16795762688,
+      "ram_percent": 24.5,
+      "cpu": {
+        "util_percent": 13.4,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 6.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2285010944,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 31.543
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 31.543,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213550.3265865,
+      "monotonic_ts": 9433.1719458,
+      "sample_duration_seconds": 0.002040100000158418,
+      "cpu_percent": 12.2,
+      "ram_used_bytes": 16688955392,
+      "ram_percent": 24.3,
+      "cpu": {
+        "util_percent": 12.2,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 5.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2285010944,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 31.509
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 31.509,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213550.8329353,
+      "monotonic_ts": 9433.6775802,
+      "sample_duration_seconds": 0.002754799999820534,
+      "cpu_percent": 11.1,
+      "ram_used_bytes": 16685576192,
+      "ram_percent": 24.3,
+      "cpu": {
+        "util_percent": 11.1,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 6.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2293334016,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 32.327
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 32.327,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    },
+    {
+      "ts": 1796213551.3495517,
+      "monotonic_ts": 9434.1947614,
+      "sample_duration_seconds": 0.0021899999992456287,
+      "cpu_percent": 10.2,
+      "ram_used_bytes": 16675999744,
+      "ram_percent": 24.3,
+      "cpu": {
+        "util_percent": 10.2,
+        "frequency_mhz": 3801.0,
+        "temperature_c": null,
+        "package_power_w": null,
+        "package_energy_delta_j": null
+      },
+      "gpus": [
+        {
+          "index": 0,
+          "util_gpu_percent": 4.0,
+          "util_memory_percent": 3.0,
+          "memory_used_bytes": 2293334016,
+          "memory_total_bytes": 12820938752,
+          "temperature_c": 35.0,
+          "power_w": 32.601
+        }
+      ],
+      "power": {
+        "scope": "measured_components",
+        "component_power_w": 32.601,
+        "wall_power_w": null,
+        "coverage": [
+          "gpu:0"
+        ]
+      }
+    }
+  ]
+}

@@ -4,7 +4,7 @@ Duenne Orchestrierungsschicht ueber ``docker_backend.py`` - im Geiste analog zu
 ``llama_cpp_setup.py``, nur dass die "Installation" hier aus einem Image-Pull
 besteht statt aus Download/Build von Binaries.
 
-Neue Backends (Ollama, TGI) brauchen spaeter nur einen weiteren Eintrag in
+Neue Backends (z. B. SGLang) brauchen spaeter nur einen weiteren Eintrag in
 ``BACKEND_IMAGES``/``BACKEND_VOLUMES``, keine Aenderung an der Logik.
 """
 
@@ -23,13 +23,11 @@ from .utils import write_text_atomic
 LogFn = Callable[[str], None]
 
 DEFAULT_VLLM_IMAGE = "vllm/vllm-openai:v0.32.0@sha256:befccf0e7e4089aa23926bb6f887a85c0d46c2a99e6de5c5ffdf5cb7957c5b34"
-DEFAULT_TGI_IMAGE = "ghcr.io/huggingface/text-generation-inference:3.3.6@sha256:07de704f7b26353a008416e78f3d2a575a3e81ce88882263c565c066b446ca73"
 DEFAULT_OLLAMA_IMAGE = "ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429"
 
 # Standard-Image je Backend. Ueber ToolsConfig bzw. --image uebersteuerbar.
 BACKEND_IMAGES: dict[str, str] = {
     "vllm": DEFAULT_VLLM_IMAGE,
-    "tgi": DEFAULT_TGI_IMAGE,
     "ollama": DEFAULT_OLLAMA_IMAGE,
 }
 
@@ -37,7 +35,6 @@ BACKEND_IMAGES: dict[str, str] = {
 # einem Absturz von llmbench noch aufraeumen kann.
 BACKEND_CONTAINERS: dict[str, str] = {
     "vllm": "llmbench-vllm",
-    "tgi": "llmbench-tgi",
     "ollama": "llmbench-ollama",
 }
 
@@ -46,7 +43,6 @@ BACKEND_CONTAINERS: dict[str, str] = {
 # Gigabyte waere gegen die sonstige Praxis dieses Projekts.
 BACKEND_VOLUMES: dict[str, str] = {
     "vllm": "llmbench-vllm-cache",
-    "tgi": "llmbench-tgi-cache",
     "ollama": "llmbench-ollama-cache",
 }
 

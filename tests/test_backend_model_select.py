@@ -3,8 +3,30 @@ from __future__ import annotations
 from pathlib import Path
 
 import yaml
+import pytest
 
 from llmbench import backend_model_select
+
+
+def test_vllm_prepare_downloads_every_selected_model(tmp_path, monkeypatch):
+    cfg = tmp_path / "benchmark.yaml"
+    cfg.write_text("tools:\n  backend: vllm\n  vllm_image: custom-image\n", encoding="utf-8")
+    monkeypatch.setattr(backend_model_select.console, "input", lambda *_a: "1,2")
+    called = []
+    monkeypatch.setattr("llmbench.vllm_setup.pull_selected_models", lambda *a, **kw: called.append((a, kw)))
+    selected = backend_model_select.select_models_for_backend(cfg, tmp_path / "models", prepare_selected=True)
+    assert selected == ["unsloth/gemma-3-1b-it", "ibm-granite/granite-4.2-3b"]
+    assert called[0][0] == (tmp_path.resolve(), selected)
+    assert called[0][1]["image"] == "custom-image"
+
+
+@pytest.mark.parametrize("selection,prepare", [("1,2", False), ("0", True)])
+def test_vllm_does_not_download_without_prepare_or_selection(tmp_path, monkeypatch, selection, prepare):
+    cfg = tmp_path / "benchmark.yaml"
+    cfg.write_text("tools:\n  backend: vllm\n", encoding="utf-8")
+    monkeypatch.setattr(backend_model_select.console, "input", lambda *_a: selection)
+    monkeypatch.setattr("llmbench.vllm_setup.pull_selected_models", lambda *_a, **_kw: pytest.fail("unexpected download"))
+    backend_model_select.select_models_for_backend(cfg, tmp_path / "models", prepare_selected=prepare)
 
 
 def test_write_ollama_model_replaces_incompatible_model_list(tmp_path: Path):

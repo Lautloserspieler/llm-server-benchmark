@@ -11,7 +11,6 @@ Beispiele:
 
 - llama.cpp — Textgenerierung
 - vLLM — Textgenerierung
-- TGI — noch enthaltener Textadapter, wird eingestellt (siehe #167)
 - Ollama — Textgenerierung und zukünftig ggf. weitere Modellarten
 - faster-whisper — Speech-to-Text
 - Piper — Text-to-Speech
@@ -70,16 +69,16 @@ fachliche Entscheidung capability-basiert ist.
 
 Aktueller Adapterstand:
 
-| Capability | llama.cpp | vLLM | TGI | Ollama |
-| --- | --- | --- | --- | --- |
-| endpoint | ✅ | ✅ | ✅ | ✅ |
-| streaming | ✅ | ✅ | ✅ | ✅ |
-| concurrency | ✅ | ✅ | ✅ | ✅ |
-| long_context | ✅ | ✅ | ✅ | ✅ |
-| kv_cache_observation | ✅ | ✅ | — | — |
-| oom_probe | ✅ | ✅ | ✅ | ✅ |
-| quantization | ✅ | — | — | — |
-| multi_model | ✅ | — | — | — |
+| Capability | llama.cpp | vLLM | Ollama |
+| --- | --- | --- | --- |
+| endpoint | ✅ | ✅ | ✅ |
+| streaming | ✅ | ✅ | ✅ |
+| concurrency | ✅ | ✅ | ✅ |
+| long_context | ✅ | ✅ | ✅ |
+| kv_cache_observation | ✅ | ✅ | — |
+| oom_probe | ✅ | ✅ | ✅ |
+| quantization | ✅ | — | — |
+| multi_model | ✅ | — | — |
 
 Ein fehlendes Häkchen bedeutet nicht, dass die Upstream-Runtime diese Funktion grundsätzlich
 nicht besitzt. Es bedeutet, dass der aktuelle llmbench-Adapter dafür noch keinen
@@ -95,11 +94,8 @@ festgelegt. GitHub kennzeichnet auch reguläre llama.cpp-`b`-Builds als Prerelea
 für dieses Backend gilt daher das `b<Nummer>`-Tag statt GitHubs Stable-Markierung.
 vLLM und die übrigen Container-Images sind auf Version und `sha256`-Digest gepinnt;
 der Draft-PR des Bots entfernt den alten Digest bewusst und verlangt vor dem Merge
-einen frisch aufgelösten Digest. TGI wird gemaess
-[#167](https://github.com/Lautloserspieler/llm-server-benchmark/issues/167)
-eingestellt und weder automatisch ueberwacht noch als Legacy-Backend gepflegt.
-Der aktuelle Pin dokumentiert den noch enthaltenen Adapter und ist keine Zusage
-weiterer Updates. Dokumentations-
+einen frisch aufgelösten Digest. TGI wurde in v1.7.0 gemaess #167 entfernt und wird nicht weiter ueberwacht oder gepflegt.
+Dokumentations-
 änderungen allein lösen keinen Versionswechsel aus; unklare Release-Notizen werden
 zur manuellen Prüfung vorgeschlagen.
 Der Bot führt Code-Tests aus, aber keine Hardware-Benchmarks. Vor einem Merge müssen
@@ -126,30 +122,9 @@ Relevante Serve-Argumente:
 - `--max-model-len` (über `endpoint.context_size`)
 - `--gpu-memory-utilization`, `--dtype`, zusätzliche `profile.additional_args`
 
-### TGI
+### TGI-Migration
 
-Der folgende Abschnitt beschreibt den noch vorhandenen Adapter und keine aktive
-Support-Zusage. TGI ist fuer 1.7.0 nicht hardwarequalifiziert; Entfernung und
-SGLang-Beta sind gemaess #167 fuer 1.8.0 geplant. SGLang hat noch keinen Adapter.
-
-`TgiBackend` startet das offizielle Image `ghcr.io/huggingface/text-generation-inference`.
-Der Container lauscht intern auf Port 80 und wird ebenfalls auf den Host-Port aus
-`endpoint.base_url` veröffentlicht. Wie vLLM wird TGI über die OpenAI-kompatible
-`/v1/completions`-Schnittstelle gemessen.
-
-Relevante Launcher-Argumente:
-
-- `--model-id` (Modellreferenz, lokal oder HuggingFace-Repo)
-- `--num-shard` (über `profile.tensor_parallel_size`)
-- `--quantize` (über `profile.quantization`)
-- `--max-input-tokens` (über `profile.max_input_length`)
-- `--max-total-tokens` (über `profile.max_total_tokens` oder `endpoint.context_size`)
-- `--dtype`, zusätzliche `profile.additional_args`
-
-Aktuell unterstützt der TGI-Adapter die Basiscapabilities `endpoint`, `streaming`,
-`concurrency` und `long_context` sowie den HTTP-Kontext-/OOM-Probe (siehe unten).
-KV-Cache-Beobachtung, lokaler Quantisierungsvergleich und Multi-Model-Stress sind nicht
-implementiert.
+TGI wurde in v1.7.0 gemaess [#167](https://github.com/Lautloserspieler/llm-server-benchmark/issues/167) einschliesslich Legacy-Support entfernt. Als Gruende nennt der Maintainer unzureichende Leistung, Zuverlaessigkeit und Wartbarkeit. Konfigurationen mit `tools.backend: tgi` werden abgewiesen; llama.cpp, vLLM oder Ollama mit passender Modellreferenz und passendem Profil auswaehlen. SGLang-Beta ist fuer v1.8.0 geplant und noch nicht auswaehlbar. Historische TGI-Ergebnisse bleiben lesbar. Bereits geladene Docker-Images und Modell-Volumes bleiben auf der Festplatte; bei Bedarf ausdruecklich mit Docker entfernen.
 
 ### Ollama
 
@@ -197,8 +172,8 @@ KV-Cache-Beobachtung, Quantisierungsvergleich und Multi-Model-Stress sind nicht 
 
 ## Generischer Kontext-/OOM-Probe über HTTP
 
-`oom_probe` ist für vLLM, TGI und Ollama über `llmbench/backends/http_probe.py` umgesetzt.
-`llmbench.stress.oom` startet pro Kontextstufe einen frischen Server (bei TGI/vLLM mit
+`oom_probe` ist für vLLM und Ollama über `llmbench/backends/http_probe.py` umgesetzt.
+`llmbench.stress.oom` startet pro Kontextstufe einen frischen Server (bei vLLM mit
 `--max-total-tokens` bzw. `--max-model-len`, bei Ollama mit `options.num_ctx`), sendet einen
 einzelnen nicht gestreamten Request mit Fülltext und stoppt den Server danach wieder, auch
 nach Fehlern, Timeouts und Abbruch. Die Tokenzahl stammt aus der Serverantwort
@@ -210,7 +185,7 @@ Fehlertext des Servers):
 | Kategorie | Bedeutung |
 | --- | --- |
 | `out_of_memory` | Server meldet CUDA-/Speicherfehler (z. B. `requires more system memory`) |
-| `context_exceeded` | Eingabe überschreitet das konfigurierte Limit (z. B. TGI `Input validation error`) |
+| `context_exceeded` | Eingabe überschreitet das konfigurierte Limit (z. B. `Input validation error`) |
 | `context_truncated` | Ollama hat den Prompt still auf `num_ctx` gekürzt; zählt nicht als bestanden |
 | `timeout` | Request-Timeout (`endpoint.timeout_seconds`) |
 | `connection_error` | Verbindung verweigert/gekappt, typisch nach OOM-Kill des Containers |
@@ -225,7 +200,7 @@ Fehlertext-Heuristik kann bei neueren Upstream-Versionen abweichen und fällt da
 Exitcode 2):
 
 - `quantization`: Der Vergleich basiert auf lokalen GGUF-Varianten und llama-bench-förmigen
-  Ergebnissen. vLLM/TGI quantisieren HF-Gewichte zur Laufzeit (`--quantization`/`--quantize`),
+  Ergebnissen. vLLM quantisieren HF-Gewichte zur Laufzeit (`--quantization`),
   Ollama importiert GGUF nur über die Create-API; ein vergleichbarer, reproduzierbarer Vertrag
   existiert nicht.
 - `multi_model`: Die Backend-Instanzen verwalten genau einen Container (fester

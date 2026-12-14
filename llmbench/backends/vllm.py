@@ -17,12 +17,14 @@ from urllib.parse import urlparse
 
 from .base import BenchmarkBackend
 from .capabilities import BackendCapabilities
-from .http_probe import probe_context_http
+from .http_probe import BackendStartupError, classify_startup_failure, probe_context_http
 from .. import backend_setup, docker_backend
 from ..endpoint import wait_health
 from ..http_bench import API_STYLE_OPENAI_COMPLETIONS, run_http_bench
+from ..i18n import _
 from ..kv_cache import KvCacheObservation
 from ..utils import auth_headers, redact_command
+from ..vllm_setup import HF_CACHE_MOUNT, huggingface_environment
 
 # Innerhalb des Containers lauscht vLLM immer auf diesem Port; nach aussen wird
 # der Port aus endpoint.base_url veroeffentlicht.
@@ -34,7 +36,6 @@ DEFAULT_BASE_URL = f"http://127.0.0.1:{DEFAULT_HOST_PORT}"
 # Volume - damit `uninstall-backend --purge-models` genau eine Stelle aufraeumen
 # muss und ein Lauf nicht versehentlich Modelldateien veraendert.
 MODEL_MOUNT = "/models"
-HF_CACHE_MOUNT = "/root/.cache/huggingface"
 
 # vLLM braucht fuer Tensor-Parallelitaet deutlich mehr Shared Memory als die
 # 64 MB, die Docker vorgibt.
@@ -265,6 +266,7 @@ class VllmBackend(BenchmarkBackend):
             volumes=volumes,
             log=log,
             extra_args=["--shm-size", SHM_SIZE],
+            forward_env=huggingface_environment(),
         )
         self.container_id = container_id
         self.command = self._printable(args)
@@ -307,14 +309,24 @@ class VllmBackend(BenchmarkBackend):
             self._start(model_path, profile, self.endpoint_cfg)
             timeout = float(self.endpoint_cfg.get("startup_timeout_seconds") or STARTUP_TIMEOUT_SECONDS)
             self.wait_health(self.base_url, timeout, self._headers())
-        except Exception as exc:
-            logs = docker_backend.container_logs(self.container_name, tail=80)
+        except BaseException as exc:
+            # Ctrl+C during startup must not leave an owned container behind,
+            # including when the Docker log endpoint itself is unavailable.
+            logs = ""
+            with contextlib.suppress(Exception):
+                logs = docker_backend.container_logs(self.container_name, tail=80)
             self._capture_logs()
-            docker_backend.stop_container(self.container_name)
-            self.container_id = None
-            raise RuntimeError(
-                f"vLLM-Container wurde nicht bereit: {exc}"
-                + (f"\nContainer-Log (Ende):\n{logs[-2000:]}" if logs else "")
+            try:
+                docker_backend.stop_container(self.container_name)
+            finally:
+                self.container_id = None
+                self.target_pid = None
+            if not isinstance(exc, Exception):
+                raise
+            raise BackendStartupError(
+                _("vLLM-Container wurde nicht bereit: {exc}").format(exc=exc)
+                + (f"\n{_('Container-Log (Ende):')}\n{logs[-2000:]}" if logs else ""),
+                classify_startup_failure(exc, logs),
             ) from exc
 
     def end_profile(self) -> None:
@@ -409,7 +421,12 @@ class VllmBackend(BenchmarkBackend):
         """Fuer den Endpoint-Lasttest. Liefert den Containernamen als "Prozess"."""
         self.endpoint_cfg = dict(endpoint_cfg or {})
         self._log_path = Path(log_path)
-        container_id, command = self._start(model_path, profile, self.endpoint_cfg)
+        try:
+            container_id, command = self._start(model_path, profile, self.endpoint_cfg)
+        except BaseException:
+            if self.container_id is not None:
+                self.stop_server(None)
+            raise
         return _ContainerHandle(self.container_name, container_id, self.target_pid), command
 
     def stop_server(self, proc: Any) -> None:

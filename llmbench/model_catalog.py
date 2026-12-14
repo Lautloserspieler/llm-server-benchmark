@@ -7,7 +7,7 @@ backend, each with the reference that fits the backend:
 
 * ``ollama``    - Ollama library tag (``gemma3:1b``)
 * ``llama_cpp`` - GGUF repository, file pattern and quantization on Hugging Face
-* ``vllm``      - Hugging Face repository with the original weights (also used for TGI)
+* ``vllm``      - Hugging Face repository with the original weights
 
 The same model is not byte-identical across backends: GGUF and Ollama use a
 quantization (usually Q4_K_M), vLLM loads the original bf16/fp16 weights. The
@@ -27,9 +27,8 @@ from dataclasses import dataclass, field
 import re
 from typing import Any
 
-BACKENDS = ("llama_cpp", "ollama", "vllm", "tgi")
-# TGI loads the same Hugging Face weights as vLLM.
-_REF_KEY = {"llama_cpp": "llama_cpp", "ollama": "ollama", "vllm": "vllm", "tgi": "vllm"}
+BACKENDS = ("llama_cpp", "ollama", "vllm")
+_REF_KEY = {"llama_cpp": "llama_cpp", "ollama": "ollama", "vllm": "vllm"}
 
 
 @dataclass(frozen=True)
@@ -78,7 +77,7 @@ CATALOG: tuple[CatalogModel, ...] = (
         {
             "ollama": Reference("gemma3:1b", "Q4_K_M", verified=True),
             "llama_cpp": _q4("ggml-org/gemma-3-1b-it-GGUF", "gemma-3-1b-it", verified=True),
-            "vllm": _hf("google/gemma-3-1b-it", note="gated repository: accept the licence and set HF_TOKEN"),
+            "vllm": _hf("unsloth/gemma-3-1b-it", note="public mirror; Gemma licence applies"),
         },
     ),
     CatalogModel(

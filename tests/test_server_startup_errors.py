@@ -191,7 +191,7 @@ def test_container_death_during_health_request_is_detected(monkeypatch):
     assert len(polls) == 3
 
 
-@pytest.mark.parametrize("name,class_name", [("vllm", "VllmBackend"), ("tgi", "TgiBackend"), ("ollama", "OllamaBackend")])
+@pytest.mark.parametrize("name,class_name", [("vllm", "VllmBackend"), ("ollama", "OllamaBackend")])
 def test_container_adapters_connect_health_check_to_actual_handle(monkeypatch, name, class_name):
     import importlib
     from types import SimpleNamespace
@@ -210,7 +210,7 @@ def test_container_adapters_connect_health_check_to_actual_handle(monkeypatch, n
     assert seen == ["actual-smoke-name"]
 
 
-@pytest.mark.parametrize("name,class_name", [("vllm", "VllmBackend"), ("tgi", "TgiBackend"), ("ollama", "OllamaBackend")])
+@pytest.mark.parametrize("name,class_name", [("vllm", "VllmBackend"), ("ollama", "OllamaBackend")])
 def test_external_endpoint_health_does_not_require_docker(monkeypatch, name, class_name):
     import importlib
 

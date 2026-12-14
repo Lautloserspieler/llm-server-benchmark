@@ -20,7 +20,7 @@ import httpx
 
 from .base import BenchmarkBackend
 from .capabilities import BackendCapabilities
-from .http_probe import probe_context_http
+from .http_probe import BackendStartupError, classify_startup_failure, probe_context_http
 from .. import backend_setup, docker_backend
 from ..endpoint import wait_health
 from ..bootstrap import model_shards, shard_set_complete
@@ -294,14 +294,25 @@ class OllamaBackend(BenchmarkBackend):
             self._start(model_path, profile, self.endpoint_cfg)
             timeout = float(self.endpoint_cfg.get("startup_timeout_seconds") or STARTUP_TIMEOUT_SECONDS)
             self.wait_health(self.base_url, timeout, self._headers())
-        except Exception as exc:
-            logs = docker_backend.container_logs(self.container_name, tail=80)
+        except BaseException as exc:
+            # Ctrl+C during model preparation or health checks still owns a
+            # container. Log collection must not prevent its cleanup.
+            logs = ""
+            with contextlib.suppress(Exception):
+                logs = docker_backend.container_logs(self.container_name, tail=80)
             self._capture_logs()
-            docker_backend.stop_container(self.container_name)
-            self.container_id = None
-            raise RuntimeError(
+            try:
+                docker_backend.stop_container(self.container_name)
+            finally:
+                self.container_id = None
+                self.target_pid = None
+                self._created_model = None
+            if not isinstance(exc, Exception):
+                raise
+            raise BackendStartupError(
                 _("Ollama-Container wurde nicht bereit: {exc}").format(exc=exc)
-                + (f"\n{_('Container-Log (Ende):')}\n{logs[-2000:]}" if logs else "")
+                + (f"\n{_('Container-Log (Ende):')}\n{logs[-2000:]}" if logs else ""),
+                classify_startup_failure(exc, logs),
             ) from exc
 
     def end_profile(self) -> None:
@@ -405,7 +416,14 @@ class OllamaBackend(BenchmarkBackend):
         """Fuer den Endpoint-Lasttest."""
         self.endpoint_cfg = dict(endpoint_cfg or {})
         self._log_path = Path(log_path)
-        container_id, command = self._start(model_path, profile, self.endpoint_cfg)
+        try:
+            container_id, command = self._start(model_path, profile, self.endpoint_cfg)
+        except BaseException:
+            # _start may already own a container while still importing/pulling
+            # the model; callers do not have a handle yet in that case.
+            if self.container_id is not None:
+                self.stop_server(None)
+            raise
         # Ollamas /api/generate braucht Modellname und Profiloptionen in jeder Request.
         endpoint_cfg["model"] = self._model_for_request(model_path)
         if profile.get("ollama_num_ctx") is not None:

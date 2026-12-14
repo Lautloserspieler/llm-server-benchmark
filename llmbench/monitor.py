@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import contextlib
+import math
 import os
 import statistics
 import threading
@@ -67,7 +68,7 @@ def _integrate_power(
             previous_ts = None
             previous_power = None
             continue
-        if current_power < 0:
+        if not math.isfinite(current_ts) or not math.isfinite(current_power) or current_power < 0:
             previous_ts = None
             previous_power = None
             continue

@@ -295,93 +295,93 @@ def _performance_command(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="llmbench", description="Reproduzierbarer LLM-Server-Benchmark")
+    parser = argparse.ArgumentParser(prog="llmbench", description=_("Reproduzierbarer LLM-Server-Benchmark"))
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    setup = sub.add_parser("setup", help="Konfiguration interaktiv erstellen")
+    setup = sub.add_parser("setup", help=_("Konfiguration interaktiv erstellen"))
     setup.add_argument(
         "--allow-system-search",
         action="store_true",
-        help="Auch ausserhalb des Projekts nach llama.cpp und Modellen suchen (gefaehrdet die Vergleichbarkeit)",
+        help=_("Auch ausserhalb des Projekts nach llama.cpp und Modellen suchen (gefaehrdet die Vergleichbarkeit)"),
     )
 
     select_backend = sub.add_parser(
         "select-backend",
-        help="Benchmark-Backend installieren/auswaehlen",
+        help=_("Benchmark-Backend installieren/auswaehlen"),
     )
     select_backend.add_argument("--root", default=".")
     select_backend.add_argument("--config", default="benchmark.yaml")
     select_backend.add_argument(
         "--choose-only",
         action="store_true",
-        help="Nur bereits installierte Backends anzeigen; nichts installieren.",
+        help=_("Nur bereits installierte Backends anzeigen; nichts installieren."),
     )
 
     select_models = sub.add_parser(
         "select-models",
-        help="Modelle passend zum aktuell konfigurierten Backend auswaehlen",
+        help=_("Modelle passend zum aktuell konfigurierten Backend auswaehlen"),
     )
     select_models.add_argument("--config", default="benchmark.yaml")
     select_models.add_argument("--models-dir", default="models")
     select_models.add_argument(
         "--reuse",
         action="store_true",
-        help="Gespeicherte llama.cpp-Auswahl wiederverwenden.",
+        help=_("Gespeicherte llama.cpp-Auswahl wiederverwenden."),
     )
     select_models.add_argument(
         "--prepare",
         action="store_true",
-        help="Ausgewaehlte Runtime-Modelle direkt herunterladen/vorbereiten.",
+        help=_("Ausgewaehlte Runtime-Modelle direkt herunterladen/vorbereiten."),
     )
 
-    init = sub.add_parser("init", help="Beispielkonfiguration erzeugen")
+    init = sub.add_parser("init", help=_("Beispielkonfiguration erzeugen"))
     init.add_argument("--output", default="benchmark.yaml")
 
-    doc = sub.add_parser("doctor", help="Installation, Hardware und Modellpfade pruefen")
+    doc = sub.add_parser("doctor", help=_("Installation, Hardware und Modellpfade pruefen"))
     doc.add_argument("--config", default="benchmark.yaml")
     doc.add_argument("--json", action="store_true", dest="as_json")
 
-    run = sub.add_parser("run", help="Benchmark-Suite ausfuehren")
+    run = sub.add_parser("run", help=_("Benchmark-Suite ausfuehren"))
     run.add_argument("--config", default="benchmark.yaml")
-    run.add_argument("--model", default=None, help="Nur ein benanntes Modell testen")
+    run.add_argument("--model", default=None, help=_("Nur ein benanntes Modell testen"))
     run.add_argument("--duration", choices=["short", "medium", "long"], default=None)
     run.add_argument(
         "--hardware",
         choices=["cpu", "gpu", "gpu_overload", "both"],
         default="both",
         help=(
-            "Hardware-Auswahl: cpu, gpu (mit VRAM-Preflight), gpu_overload "
-            "(Full-GPU trotz VRAM-Warnung erzwingen) oder both."
+            _("Hardware-Auswahl: cpu, gpu (mit VRAM-Preflight), gpu_overload "
+            "(Full-GPU trotz VRAM-Warnung erzwingen) oder both.")
         ),
     )
     run.add_argument("--skip-endpoint", action="store_true")
     run.add_argument(
         "--collect-memory-bandwidth",
         action="store_true",
-        help="Collect optional runtime memory-bandwidth telemetry when a supported observer is installed.",
+        help=_("Optionale Speicherbandbreiten-Telemetrie erfassen, wenn ein unterstuetzter Observer installiert ist."),
     )
     run.add_argument(
         "--plain",
         action="store_true",
-        help="Nur einfache Textausgabe (keine Live-Statuszeile, keine farbige Ergebnisuebersicht).",
+        help=_("Nur einfache Textausgabe (keine Live-Statuszeile, keine farbige Ergebnisuebersicht)."),
     )
     run.add_argument(
         "--no-performance-mode",
         action="store_true",
-        help="Energieplan und Power-Limits nicht anfassen (performance.enabled: false).",
+        help=_("Energieplan und Power-Limits nicht anfassen (performance.enabled: false)."),
     )
     run.add_argument(
         "--stress",
         action="store_true",
-        help="Nach dem normalen Lauf zusaetzlich TTFT-, Multi-Tenant-, OOM- und Quant-Stresstests starten.",
+        help=_("Nach dem normalen Lauf zusaetzlich TTFT-, Multi-Tenant-, OOM- und Quant-Stresstests starten."),
     )
     run.add_argument(
         "--ttft-concurrency", nargs="+", type=int, metavar="N",
-        help="TTFT-Stufen fuer diesen Lauf, z. B. 1 2 4 (nur mit --stress).",
+        help=_("TTFT-Stufen fuer diesen Lauf, z. B. 1 2 4 (nur mit --stress)."),
     )
 
-    boot = sub.add_parser("bootstrap", help="Werkzeuge eintragen und GGUF-Modelle erkennen")
+    boot = sub.add_parser("bootstrap", help=_("Werkzeuge eintragen und GGUF-Modelle erkennen"))
     boot.add_argument("--config", default="benchmark.yaml")
     boot.add_argument("--root", default=".")
     boot.add_argument("--llama-dir", default="tools/llama.cpp")
@@ -390,49 +390,49 @@ def build_parser() -> argparse.ArgumentParser:
 
     install_llama = sub.add_parser(
         "install-llama-cpp",
-        help="llama.cpp unter Linux/macOS automatisch von GitHub laden (Vulkan bei GPU, sonst CPU)",
+        help=_("llama.cpp unter Linux/macOS automatisch von GitHub laden (Vulkan bei GPU, sonst CPU)"),
     )
     install_llama.add_argument("--root", default=".")
-    install_llama.add_argument("--llama-dir", default=None, help="Ziel, Standard: <root>/tools/llama.cpp")
-    install_llama.add_argument("--tag", default=None, help="Feste llama.cpp-Release-Kennung, z.B. b10604")
+    install_llama.add_argument("--llama-dir", default=None, help=_("Ziel, Standard: <root>/tools/llama.cpp"))
+    install_llama.add_argument("--tag", default=None, help=_("Feste llama.cpp-Release-Kennung, z.B. b10604"))
     install_llama.add_argument(
-        "--force", action="store_true", help="Auch neu installieren, wenn bereits ein lauffaehiger Build vorhanden ist"
+        "--force", action="store_true", help=_("Auch neu installieren, wenn bereits ein lauffaehiger Build vorhanden ist")
     )
     install_llama.add_argument(
         "--backend",
         choices=["auto", "cuda", "vulkan", "cpu"],
         default=None,
-        help="Build-Typ erzwingen. cuda baut aus Source (CUDA Toolkit/nvcc noetig) und faellt nie auf Vulkan zurueck",
+        help=_("Build-Typ erzwingen. cuda baut aus Source (CUDA Toolkit/nvcc noetig) und faellt nie auf Vulkan zurueck"),
     )
 
     install_backend = sub.add_parser(
         "install-backend",
-        help="Container-Backend automatisch installieren: Docker-Image laden",
+        help=_("Container-Backend automatisch installieren: Docker-Image laden"),
     )
     install_backend.add_argument("--backend", choices=list(SUPPORTED_BACKENDS), required=True)
-    install_backend.add_argument("--image", default=None, help="Abweichendes Docker-Image statt des Standards")
-    install_backend.add_argument("--root", default=".", help="Projektwurzel fuer die Zustandsdatei")
+    install_backend.add_argument("--image", default=None, help=_("Abweichendes Docker-Image statt des Standards"))
+    install_backend.add_argument("--root", default=".", help=_("Projektwurzel fuer die Zustandsdatei"))
 
     uninstall_backend = sub.add_parser(
         "uninstall-backend",
-        help="Container-Backend restlos entfernen: Container, Image, Zustandsdatei",
+        help=_("Container-Backend restlos entfernen: Container, Image, Zustandsdatei"),
     )
     uninstall_backend.add_argument("--backend", choices=list(SUPPORTED_BACKENDS), required=True)
     uninstall_backend.add_argument(
         "--purge-models",
         action="store_true",
-        help="Zusaetzlich das Volume mit heruntergeladenen Modell-Gewichten entfernen",
+        help=_("Zusaetzlich das Volume mit heruntergeladenen Modell-Gewichten entfernen"),
     )
-    uninstall_backend.add_argument("--yes", action="store_true", help="Ohne Rueckfrage entfernen")
-    uninstall_backend.add_argument("--root", default=".", help="Projektwurzel fuer die Zustandsdatei")
+    uninstall_backend.add_argument("--yes", action="store_true", help=_("Ohne Rueckfrage entfernen"))
+    uninstall_backend.add_argument("--root", default=".", help=_("Projektwurzel fuer die Zustandsdatei"))
 
-    comp = sub.add_parser("compare", help="Mehrere Serverlaeufe vergleichen")
-    comp.add_argument("inputs", nargs="+", help="Run-Ordner oder summary.json-Dateien")
+    comp = sub.add_parser("compare", help=_("Mehrere Serverlaeufe vergleichen"))
+    comp.add_argument("inputs", nargs="+", help=_("Run-Ordner oder summary.json-Dateien"))
     comp.add_argument("--out", default="comparison")
     comp.add_argument("--strict", action="store_true")
 
-    exp = sub.add_parser("export", help="Ergebnis-Paket als ZIP erzeugen")
-    exp.add_argument("run_dir", help="Pfad zum Ergebnisordner eines Laufs")
+    exp = sub.add_parser("export", help=_("Ergebnis-Paket als ZIP erzeugen"))
+    exp.add_argument("run_dir", help=_("Pfad zum Ergebnisordner eines Laufs"))
     exp.add_argument("--output", default=None)
 
     community_settings = sub.add_parser("community-settings", help=_("Optionalen lokalen Community-Spitznamen verwalten"))
@@ -458,21 +458,21 @@ def build_parser() -> argparse.ArgumentParser:
     community_validate.add_argument("inputs", nargs="*")
     community_validate.add_argument("--schema", action="store_true")
 
-    dl = sub.add_parser("download", help="Standard-Modelle ueber HuggingFace verwalten")
+    dl = sub.add_parser("download", help=_("Standard-Modelle ueber HuggingFace verwalten"))
     dl.add_argument(
         "--suite",
         choices=["small", "mid", "heavy", "extreme", "all"],
         default="small",
         help=(
-            "Modellklasse laden. 'all' umfasst small+mid+heavy; "
-            "'extreme' ist bewusst separat und kann >100 GiB benoetigen."
+            _("Modellklasse laden. 'all' umfasst small+mid+heavy; "
+            "'extreme' ist bewusst separat und kann >100 GiB benoetigen.")
         ),
     )
     dl.add_argument("--models-dir", default="models")
     dl.add_argument(
         "--verify-only",
         action="store_true",
-        help="Nichts herunterladen; nur pruefen, ob die Suite vollstaendig vorhanden ist.",
+        help=_("Nichts herunterladen; nur pruefen, ob die Suite vollstaendig vorhanden ist."),
     )
 
     for name, help_text in (
@@ -488,7 +488,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     perf = sub.add_parser(
         "performance",
-        help="Volle Leistung (Energieplan, Turbo, CPU/GPU-Power-Limits) ein-/ausschalten oder anzeigen",
+        help=_("Volle Leistung (Energieplan, Turbo, CPU/GPU-Power-Limits) ein-/ausschalten oder anzeigen"),
     )
     perf.add_argument("action", choices=["on", "off", "status"])
     perf.add_argument("--config", default="benchmark.yaml")

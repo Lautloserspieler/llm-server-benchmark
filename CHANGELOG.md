@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### llama.cpp-Source-Build ohne Web-UI
+
+- Der Source-Build von llama.cpp scheiterte auf dem Server mit "UI: missing required asset(s)", weil die vorgebaute Web-UI aus dem Hugging-Face-Bucket nicht zum Quellstand passte; der Installer fiel danach auf Vulkan zurueck. Der Benchmark nutzt nur die HTTP-API von `llama-server`, deshalb baut der Installer jetzt mit `-DLLAMA_USE_PREBUILT_UI=OFF` ohne eingebettete Web-UI und raeumt halb entpackte UI-Dateien frueherer Laeufe weg.
+
 ### Korrekturen nach Serverlauf (RTX 5090)
 
 - Download-Anzeige: Die angezeigte Groesse und Geschwindigkeit war doppelt so hoch (Qwen4 35B-A3B: 65,7 GB statt 32,9 GB). Der Xet-Downloader legt eine zweite Leiste "Reconstructing (incomplete total...)" an, die erst am Ende umbenannt wird; sie wird jetzt von Anfang an ausgeblendet und nicht mehr mitgezaehlt. Der Download selbst war nicht betroffen.

@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### llama.cpp source build without the web UI
+
+- The llama.cpp source build failed on the server with "UI: missing required asset(s)" because the pre-built web UI from the Hugging Face bucket did not match the source version; the installer then fell back to Vulkan. The benchmark only uses the HTTP API of `llama-server`, so the installer now builds with `-DLLAMA_USE_PREBUILT_UI=OFF` without an embedded web UI and removes half-extracted UI files of earlier runs.
+
 ### Fixes after the server run (RTX 5090)
 
 - Download display: the shown size and speed were twice the real values (Qwen4 35B-A3B: 65.7 GB instead of 32.9 GB). The Xet downloader creates a second bar "Reconstructing (incomplete total...)" that is only renamed at the end; it is now hidden from the start and no longer counted. The download itself was not affected.

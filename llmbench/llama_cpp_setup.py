@@ -532,6 +532,11 @@ def _cmake_args_for_backend(source_dir: Path, build_dir: Path, backend: str) -> 
     # Der Download der vorgebauten UI passt nicht immer zum Quellstand und liess den
     # Build mit "UI: missing required asset(s)" scheitern.
     args.append("-DLLAMA_USE_PREBUILT_UI=OFF")
+    # Der flache Klon kennt keine Commit-Historie: llama.cpp zaehlt die Build-Nummer mit
+    # "git rev-list --count" und meldete deshalb immer "1". Der Release-Tag (bNNNN) ist die Nummer.
+    tag = re.fullmatch(r"b(\d+)", source_dir.name)
+    if tag:
+        args.append(f"-DLLAMA_BUILD_NUMBER={tag.group(1)}")
     if backend == "cuda":
         args.append("-DGGML_CUDA=ON")
         # nvcc liegt oft nur unter /usr/local/cuda/bin und nicht im PATH; CMake sucht

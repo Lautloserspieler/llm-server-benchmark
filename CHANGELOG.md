@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### Fehlerbilder aus dem 5090-Lauf
+
+- Ein Modell, das der llama.cpp-Build nicht versteht (z. B. unbekannter Tokenizer bei Qwen4), wird im GPU-Overload-Modus nicht mehr als Kapazitaetsgrenze gemeldet, sondern als Fehler mit der echten Meldung.
+- Source-Builds melden die Release-Nummer (z. B. b12230) statt der Build-Nummer 1 des flachen Klons.
+- Die CUDA-Version des Treibers wird zusaetzlich ueber `nvidia-smi -q` gesucht.
+
 ### Systemangaben im Nachweis der Testbedingungen
 
 - Der Nachweis der Testbedingungen enthaelt jetzt GPU, Treiber, Compute Capability sowie CUDA-Version (Treiber) und CUDA-Toolkit (nvcc) in Terminal-, HTML- und PDF-Bericht, damit Laeufe auf verschiedenen Systemen vergleichbar sind.

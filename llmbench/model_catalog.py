@@ -15,7 +15,7 @@ quantization (usually Q4_K_M), vLLM loads the original bf16/fp16 weights. The
 to warn when two runs compare different precisions.
 
 ``verified`` marks references that were checked against the registry: the
-Hugging Face repositories and GGUF file names (checked on 2026-11-04) and the
+Hugging Face repositories and GGUF file names (checked on 2026-12-15) and the
 Ollama tags of the project's curated list. Re-check them with
 ``scripts/verify_model_catalog.py`` (needs network access); a reference that is
 not verified is shown as "unverified" in the menus.
@@ -97,6 +97,14 @@ CATALOG: tuple[CatalogModel, ...] = (
         },
     ),
     CatalogModel(
+        "gemma4-e4b", "Gemma 4 E4B", "SMALL", 5.0,
+        {
+            "ollama": Reference("gemma4:e4b-it-q4_K_M", "Q4_K_M", verified=True),
+            "llama_cpp": _q4("bartowski/google_gemma-4-E4B-it-GGUF", "google_gemma-4-E4B-it"),
+            "vllm": _hf("google/gemma-4-E4B-it"),
+        },
+    ),
+    CatalogModel(
         "deepseek-r1-14b", "DeepSeek-R1 14B", "MID", 9.0,
         {
             "ollama": Reference("deepseek-r1:14b", "Q4_K_M", verified=True),
@@ -126,11 +134,38 @@ CATALOG: tuple[CatalogModel, ...] = (
         },
     ),
     CatalogModel(
+        "gemma4-26b-a4b", "Gemma 4 26B-A4B", "MID", 16.0,
+        {
+            "ollama": Reference("gemma4:26b-a4b-it-q4_K_M", "Q4_K_M", verified=True),
+            "llama_cpp": _q4("bartowski/google_gemma-4-26B-A4B-it-GGUF", "google_gemma-4-26B-A4B-it"),
+            "vllm": _hf("google/gemma-4-26B-A4B-it"),
+        },
+    ),
+    CatalogModel(
+        "granite4.2-30b", "Granite 4.2 30B", "MID", 16.5,
+        {
+            "ollama": Reference("granite4.2:30b-q4_K_M", "Q4_K_M", verified=True),
+            "llama_cpp": _q4("ibm-granite/granite-4.2-30b-GGUF", "granite-4.2-30b"),
+            "vllm": _hf("ibm-granite/granite-4.2-30b"),
+        },
+    ),
+    CatalogModel(
         "qwen3.8-27b", "Qwen3.8 27B", "HEAVY", 18.0,
         {
             "ollama": Reference("qwen3.8:27b", "Q4_K_M", verified=True),
             "llama_cpp": _q4("bartowski/Qwen3.8-27B-GGUF", "qwen3.8-27b", verified=True),
             "vllm": _hf("Qwen/Qwen3.8-27B"),
+        },
+    ),
+    CatalogModel(
+        "qwen4-35b-a3b", "Qwen4 35B-A3B", "HEAVY", 30.7,
+        {
+            "ollama": Reference("qwen4:35b-a3b-q4_K_M", "Q4_K_M", verified=True),
+            "llama_cpp": _q4(
+                "ggml-org/Qwen4-35B-A3B-GGUF", "qwen4-35b-a3b",
+                note="sharded GGUF (3 files)",
+            ),
+            "vllm": _hf("Qwen/Qwen4-35B-A3B"),
         },
     ),
     CatalogModel(

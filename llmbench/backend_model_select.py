@@ -23,7 +23,7 @@ from .utils import console, write_text_atomic
 # Die Liste bleibt bewusst kleiner als die komplette Ollama-Library: dort gibt es
 # hunderte lokale Modelle, darunter Embedding-/Decision-/Vision-Spezialmodelle.
 # estimated_gib entspricht der ungefaehren Downloadgroesse des jeweiligen
-# Standard-Tags auf ollama.com (Stand Oktober 2026).
+# Standard-Tags auf ollama.com (Stand Dezember 2026).
 OLLAMA_MODEL_CATALOG: tuple[dict[str, Any], ...] = tuple(
     {
         "name": model.name,

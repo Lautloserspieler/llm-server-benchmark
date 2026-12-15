@@ -528,6 +528,10 @@ def _clone_or_update_source(root: Path, ref: str, force: bool, log: LogFn) -> Pa
 
 def _cmake_args_for_backend(source_dir: Path, build_dir: Path, backend: str) -> list[str]:
     args = ["cmake", "-S", str(source_dir), "-B", str(build_dir), "-DCMAKE_BUILD_TYPE=Release"]
+    # Der Benchmark nutzt nur die HTTP-API von llama-server, nie die eingebettete Web-UI.
+    # Der Download der vorgebauten UI passt nicht immer zum Quellstand und liess den
+    # Build mit "UI: missing required asset(s)" scheitern.
+    args.append("-DLLAMA_USE_PREBUILT_UI=OFF")
     if backend == "cuda":
         args.append("-DGGML_CUDA=ON")
         # nvcc liegt oft nur unter /usr/local/cuda/bin und nicht im PATH; CMake sucht
@@ -600,6 +604,10 @@ def build_llama_cpp_from_source(
         build_dir = root / ".runtime" / "llama.cpp-build" / f"{ref}-{backend}"
         if force and build_dir.exists():
             shutil.rmtree(build_dir)
+
+        # Halb entpackte UI-Dateien eines frueheren, fehlgeschlagenen Laufs wuerden sonst
+        # erneut validiert und den Build wieder abbrechen.
+        shutil.rmtree(build_dir / "tools" / "ui" / "dist", ignore_errors=True)
 
         try:
             log(f"Baue llama.cpp aus Source ({ref}, Backend {backend})...")

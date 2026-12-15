@@ -444,3 +444,37 @@ def test_cuda_cmake_args_pass_nvcc_when_it_is_not_on_path(monkeypatch, tmp_path)
     assert "-DCMAKE_CUDA_COMPILER=/usr/local/cuda/bin/nvcc" in args
     monkeypatch.setattr(lcs, "_which_nvcc", lambda: None)
     assert not any(a.startswith("-DCMAKE_CUDA_COMPILER") for a in lcs._cmake_args_for_backend(tmp_path, tmp_path, "cuda"))
+
+
+def test_source_build_never_downloads_the_prebuilt_web_ui(tmp_path):
+    for backend in ("cpu", "cuda", "vulkan"):
+        args = lcs._cmake_args_for_backend(tmp_path / "src", tmp_path / "build", backend)
+        assert "-DLLAMA_USE_PREBUILT_UI=OFF" in args
+
+
+def test_source_build_removes_stale_ui_assets_before_configuring(tmp_path, monkeypatch):
+    """Ein frueherer, abgebrochener Lauf hinterlaesst halbe UI-Dateien; sie duerfen nicht
+    erneut validiert werden."""
+    monkeypatch.setattr(lcs.platform, "system", lambda: "Linux")
+    monkeypatch.setattr(lcs, "_install_linux_build_dependencies", lambda _log: None)
+    source = tmp_path / "src"
+    source.mkdir()
+    monkeypatch.setattr(lcs, "_clone_or_update_source", lambda *_a, **_k: source)
+    stale = tmp_path / ".runtime" / "llama.cpp-build" / "b1-cuda" / "tools" / "ui" / "dist"
+    stale.mkdir(parents=True)
+    (stale / "index.html").write_text("stale", encoding="utf-8")
+
+    seen: dict[str, bool] = {}
+
+    def fake_run(cmd, _cwd, _log, env=None):  # noqa: ARG001
+        if cmd[0] == "cmake" and "-S" in cmd:
+            seen["stale_present"] = stale.exists()
+        raise RuntimeError("stop after configure")
+
+    monkeypatch.setattr(lcs, "_run_checked", fake_run)
+    with pytest.raises(RuntimeError):
+        lcs.build_llama_cpp_from_source(
+            tmp_path, tmp_path / "tools", "b1", tmp_path / "state.json", "x64", False, lambda _m: None,
+            backends=["cuda"],
+        )
+    assert seen == {"stale_present": False}

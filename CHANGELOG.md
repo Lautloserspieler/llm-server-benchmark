@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### llama.cpp auf b12969
+
+- Der gepinnte llama.cpp-Build wechselt von b12230 auf b12969 (2026-12-03). Erst ab diesem Stand kennt llama.cpp den Tokenizer von Qwen4 (`model: qwen4`, #33626). Messwerte mit b12230 sind mit neuen Laeufen nicht direkt vergleichbar; die Build-ID steht im Nachweis der Testbedingungen.
+
 ### Fehlerbilder aus dem 5090-Lauf
 
 - Ein Modell, das der llama.cpp-Build nicht versteht (z. B. unbekannter Tokenizer bei Qwen4), wird im GPU-Overload-Modus nicht mehr als Kapazitaetsgrenze gemeldet, sondern als Fehler mit der echten Meldung.

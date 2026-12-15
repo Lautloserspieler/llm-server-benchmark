@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 1.7.1 — 2026-12-15
+
 ### llama.cpp auf b12969
 
 - Der gepinnte llama.cpp-Build wechselt von b12230 auf b12969 (2026-12-03). Erst ab diesem Stand kennt llama.cpp den Tokenizer von Qwen4 (`model: qwen4`, #33626). Messwerte mit b12230 sind mit neuen Laeufen nicht direkt vergleichbar; die Build-ID steht im Nachweis der Testbedingungen.
@@ -80,6 +82,29 @@
 ### Anfrageebene: Latenz, SLO und Goodput (#196)
 
 - Neues Modul `llmbench/request_metrics.py` (nur Berechnung, kein Netzwerk/keine GPU): TTFT, TPOT, ITL und E2E je Anfrage, P50/P95/P99, SLO-Pruefung je Workload sowie Request- und Token-Goodput neben dem Gesamtdurchsatz. Nicht ableitbare Werte sind `None` mit Begruendung (`unavailable`), nie 0. Ist ein konfigurierter Grenzwert nicht pruefbar, gilt die Anfrage als `unverifiable` statt als bestanden. Wiederholungen zaehlen einmal (letzter Versuch), Warmup ist ausgeschlossen. Noch nicht in Runner, CLI oder Reports eingebunden.
+
+### Weitere Commits (Originaltitel)
+
+- chore: llama.cpp-Pin auf b12969 (Qwen4-Tokenizer) (#222) (dd4cceb)
+- fix: Ladefehler durch unbekannten Tokenizer nicht als Kapazitaet melden, Release-Nummer als Build-ID, CUDA-Version per nvidia-smi -q (#221) (6f335c1)
+- feat(report): GPU, Treiber, Compute Capability und CUDA-Versionen im Nachweis der Testbedingungen (#220) (1af61db)
+- fix(setup): llama.cpp-Source-Build ohne vorgebaute Web-UI (#219) (f7c6ace)
+- fix(setup): doppelt gezaehlte Download-Bytes, nvcc ausserhalb des PATH beim CUDA-Build (#218) (eb00adf)
+- feat(models): Modellkatalog aktualisiert (Gemma 4, Granite 4.2 30B, Qwen4 35B-A3B) (#216) (df724c8)
+- fix(report): VRAM-Ueberlauf je Modell, weniger Fehlalarme bei GPU-Fremdprozessen, schlankere Hinweise (#215) (41f5dda)
+- feat(ui): Statuszeile, Restzeit, Strg+C-Abbruch und Download-Leiste pro Modell (#209) (#214) (773b8f4)
+- feat(backends): SGLang Kontext-Probe und Fake-Server-Tests fuer Streaming und Telemetrie (#204) (#213) (785da5c)
+- feat(benchmark): Trace-Replay mit Fehlerinjektion und begrenztem Speicher (#199) (#212) (2977ac9)
+- feat(benchmark): deterministischer Lastplaner (#198) (#211) (c90433c)
+- feat(backends): SGLang-Backend-Skelett als nicht waehlbare Vorschau (#203) (#210) (017a013)
+- feat: token calibration records and optional tokenizer adapters (#197) (#208) (684d085)
+- feat: add request-level metrics core for latency, SLO and Goodput (#196) (#207) (399fd8e)
+- docs: update ROADMAP to released v1.7.0 (#195) (e8ad9ba)
+- test: update pinned action SHAs after Dependabot bumps (#194) (f784ad5)
+- build(deps): bump actions/setup-python from 5.6.0 to 7.1.0 (#142) (5ccae7f)
+- build(deps): bump actions/upload-artifact from 4.6.2 to 7.0.2 (#188) (8825546)
+- build(deps): bump the actions-minor-patch group across 1 directory with 6 updates (#187) (719186a)
+- chore: propose llama_cpp b12230 reference (#180) (a81f4ad)
 
 ## 1.7.0 — 2026-12-14
 

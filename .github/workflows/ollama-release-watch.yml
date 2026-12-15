@@ -57,8 +57,8 @@ jobs:
       - name: Run relevant tests
         if: steps.check.outputs.update == 'true' && steps.existing.outputs.exists == 'false'
         run: |
-          pip install --require-hashes -r requirements-dev.txt
-          pip install --no-deps -e .
+          python -m pip install --require-hashes -r requirements-dev.txt
+          python -m pip install --no-deps -e .
           python -m pytest tests/test_config.py tests/test_backend_setup.py tests/test_runner.py tests/test_backend_select.py tests/test_http_probe.py -q --no-cov
           ruff check llmbench/config.py llmbench/backend_setup.py tests/test_config.py tests/test_backend_setup.py tests/test_runner.py
 

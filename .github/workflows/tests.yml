@@ -130,8 +130,8 @@ jobs:
       - name: Install llmbench
         if: needs.changes.outputs.python == 'true' || needs.changes.outputs.platform == 'true'
         run: |
-          pip install --require-hashes -r requirements-dev.txt
-          pip install --no-deps -e .
+          python -m pip install --require-hashes -r requirements-dev.txt
+          python -m pip install --no-deps -e .
           pip check
 
       - name: CLI smoke tests
@@ -196,8 +196,8 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: |
-          pip install --require-hashes -r requirements-dev.txt
-          pip install --no-deps -e .
+          python -m pip install --require-hashes -r requirements-dev.txt
+          python -m pip install --no-deps -e .
       - run: ruff check .
 
   typecheck:
@@ -224,8 +224,8 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: |
-          pip install --require-hashes -r requirements-dev.txt
-          pip install --no-deps -e .
+          python -m pip install --require-hashes -r requirements-dev.txt
+          python -m pip install --no-deps -e .
       - run: mypy llmbench scripts/qualification_preflight.py
 
   test:
@@ -252,8 +252,8 @@ jobs:
 
       - name: Install llmbench with dev dependencies
         run: |
-          pip install --require-hashes -r requirements-dev.txt
-          pip install --no-deps -e .
+          python -m pip install --require-hashes -r requirements-dev.txt
+          python -m pip install --no-deps -e .
           pip check
 
       - name: Pytest
@@ -316,8 +316,8 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: |
-          pip install --require-hashes -r requirements-dev.txt
-          pip install --no-deps -e .
+          python -m pip install --require-hashes -r requirements-dev.txt
+          python -m pip install --no-deps -e .
       - name: Run coverage
         run: pytest --cov=llmbench --cov-branch --cov-report=term-missing --cov-report=xml --cov-report=json --cov-fail-under=75
       - name: Upload coverage reports

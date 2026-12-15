@@ -63,8 +63,8 @@ jobs:
       - name: Validate release source and packaging
         if: inputs.dry_run == false
         run: |
-          pip install --require-hashes -r requirements-dev.txt
-          pip install --no-deps -e .
+          python -m pip install --require-hashes -r requirements-dev.txt
+          python -m pip install --no-deps -e .
           pip check
           ruff check .
           mypy llmbench scripts/qualification_preflight.py

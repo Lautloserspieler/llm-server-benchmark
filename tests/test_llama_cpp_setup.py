@@ -435,3 +435,12 @@ def test_requested_vulkan_is_stored_in_the_install_state(tmp_path: Path, monkeyp
     )
     assert state["requested_backend"] == "vulkan"
     assert "ACHTUNG" not in "\n".join(messages)  # explicit choice, no nagging
+
+
+def test_cuda_cmake_args_pass_nvcc_when_it_is_not_on_path(monkeypatch, tmp_path):
+    monkeypatch.setattr(lcs, "_which_nvcc", lambda: "/usr/local/cuda/bin/nvcc")
+    args = lcs._cmake_args_for_backend(tmp_path / "src", tmp_path / "build", "cuda")
+    assert "-DGGML_CUDA=ON" in args
+    assert "-DCMAKE_CUDA_COMPILER=/usr/local/cuda/bin/nvcc" in args
+    monkeypatch.setattr(lcs, "_which_nvcc", lambda: None)
+    assert not any(a.startswith("-DCMAKE_CUDA_COMPILER") for a in lcs._cmake_args_for_backend(tmp_path, tmp_path, "cuda"))

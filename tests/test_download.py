@@ -241,3 +241,19 @@ def test_download_models_skips_the_detail_for_cache_hits_and_counts_only_missing
     assert "[OK] Qwen3 8B bereits vorhanden" in text
     assert "[1/1] Lade Gemma 3 1B" in text
     assert "[OK] Gemma 3 1B ist bereit: " in text  # kein Detail ohne geladene Bytes
+
+
+def test_xet_creation_time_descriptions_are_not_counted_twice() -> None:
+    """huggingface_hub >= 2.7 legt die Leisten als "Downloading bytes" und
+    "Reconstructing (incomplete total...)" an und benennt sie erst am Ende um."""
+    RichTqdm.begin_model("Qwen4 35B-A3B")
+    transfer = RichTqdm(total=0, desc="Downloading bytes", unit="B")
+    rebuild = RichTqdm(total=0, desc="Reconstructing (incomplete total...)", unit="B")
+    progress = RichTqdm._global_progress
+    assert progress is not None
+    assert next(t for t in progress.tasks if t.id == rebuild.task_id).visible is False
+    transfer.total = 32_900_000_000
+    rebuild.total = 32_900_000_000
+    transfer.update(32_900_000_000)
+    rebuild.update(32_900_000_000)
+    assert RichTqdm.end_model()["bytes"] == 32_900_000_000

@@ -11,6 +11,24 @@ from .i18n import _
 CONTAINER_BACKENDS = ("ollama", "vllm", "tgi")
 
 
+def _gpu_rows(hardware: dict[str, Any]) -> list[tuple[str, Any]]:
+    """GPU, driver and CUDA versions: without them runs on different machines are not comparable."""
+    rows: list[tuple[str, Any]] = []
+    cuda = hardware.get("cuda") or {}
+    for gpu in hardware.get("gpus") or []:
+        parts = [str(gpu.get("name") or "?")]
+        if gpu.get("driver_version"):
+            parts.append(_("Treiber {v}").format(v=gpu["driver_version"]))
+        if gpu.get("compute_cap"):
+            parts.append(f"sm_{str(gpu['compute_cap']).replace('.', '')}")
+        rows.append((f"GPU {gpu.get('index', 0)}", ", ".join(parts)))
+    if cuda.get("driver_cuda_version"):
+        rows.append((_("CUDA (Treiber)"), cuda["driver_cuda_version"]))
+    if cuda.get("nvcc_version"):
+        rows.append((_("CUDA-Toolkit (nvcc)"), cuda["nvcc_version"]))
+    return rows
+
+
 def condition_rows(summary: dict[str, Any]) -> list[tuple[str, str]]:
     """Backend-passende Testbedingungen.
 
@@ -26,6 +44,8 @@ def condition_rows(summary: dict[str, Any]) -> list[tuple[str, str]]:
         (_("Konfigurations-Fingerabdruck"), summary.get("config_fingerprint")),
         (_("llmbench-Version"), summary.get("llmbench_version")),
     ]
+
+    rows += _gpu_rows(summary.get("hardware") or {})
 
     if backend in CONTAINER_BACKENDS:
         info = tools.get(backend) or {}

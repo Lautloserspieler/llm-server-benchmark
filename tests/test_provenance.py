@@ -27,3 +27,34 @@ def test_llama_cpp_conditions_keep_engine_settings():
     summary = {"backend": "llama_cpp", "config": {"benchmark": BENCH}, "tools": {}}
     labels = _labels(summary)
     assert {"Flash Attention", "Batch / UBatch", "KV-Cache K/V", "llama.cpp-Build"} <= set(labels)
+
+
+def test_condition_rows_include_gpu_driver_and_cuda():
+    from llmbench.provenance import condition_rows
+
+    summary = {
+        "backend": "llama_cpp",
+        "hardware": {
+            "gpus": [{"index": 0, "name": "NVIDIA GeForce RTX 5090", "driver_version": "580.65", "compute_cap": "12.0"}],
+            "cuda": {"driver_cuda_version": "13.0", "nvcc_version": "13.0.88"},
+        },
+    }
+    rows = dict(condition_rows(summary))
+    assert "RTX 5090" in rows["GPU 0"] and "580.65" in rows["GPU 0"] and "sm_120" in rows["GPU 0"]
+    assert rows["CUDA (Treiber)"] == "13.0"
+    assert rows["CUDA-Toolkit (nvcc)"] == "13.0.88"
+
+
+def test_cuda_versions_parse(monkeypatch):
+    from types import SimpleNamespace
+
+    from llmbench import hardware
+
+    def fake(cmd, **_kwargs):
+        if cmd[0] == "nvidia-smi":
+            return SimpleNamespace(returncode=0, stdout="| NVIDIA-SMI 580.65  Driver Version: 580.65  CUDA Version: 13.0 |")
+        return SimpleNamespace(returncode=0, stdout="Cuda compilation tools, release 13.0, V13.0.88")
+
+    monkeypatch.setattr(hardware, "run_capture", fake)
+    monkeypatch.setattr(hardware, "_find_nvcc", lambda: "/usr/local/cuda/bin/nvcc")
+    assert hardware._cuda_versions() == {"driver_cuda_version": "13.0", "nvcc_version": "13.0.88"}

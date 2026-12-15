@@ -4,6 +4,8 @@ import contextlib
 import json
 import os
 import platform
+import re
+import shutil
 import sys
 from pathlib import Path
 from typing import Any
@@ -382,6 +384,34 @@ def _memory_domains(gpus: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return domains
 
 
+def _find_nvcc() -> str | None:
+    found = shutil.which("nvcc")
+    if found:
+        return found
+    for root in (os.environ.get("CUDA_HOME"), os.environ.get("CUDA_PATH"), "/usr/local/cuda"):
+        if root and (Path(root) / "bin" / "nvcc").exists():
+            return str(Path(root) / "bin" / "nvcc")
+    return None
+
+
+def _cuda_versions() -> dict[str, str]:
+    """CUDA version the driver supports (nvidia-smi) and the installed toolkit (nvcc)."""
+    info: dict[str, str] = {}
+    with contextlib.suppress(Exception):
+        cp = run_capture(["nvidia-smi"], timeout=10)
+        match = re.search(r"CUDA Version:\s*([0-9.]+)", cp.stdout or "") if cp.returncode == 0 else None
+        if match:
+            info["driver_cuda_version"] = match.group(1)
+    nvcc = _find_nvcc()
+    if nvcc:
+        with contextlib.suppress(Exception):
+            cp = run_capture([nvcc, "--version"], timeout=10)
+            match = re.search(r"release\s+([0-9.]+),\s*V([0-9.]+)", cp.stdout or "")
+            if match:
+                info["nvcc_version"] = match.group(2)
+    return info
+
+
 def collect_hardware(output_dir: str | Path | None = None) -> dict[str, Any]:
     vm = psutil.virtual_memory()
     disk_target = Path(output_dir) if output_dir else Path.cwd()
@@ -418,6 +448,7 @@ def collect_hardware(output_dir: str | Path | None = None) -> dict[str, Any]:
         "memory": {"total_bytes": vm.total, "available_bytes": vm.available},
         "disk": disk_info,
         "gpus": gpus,
+        "cuda": _cuda_versions() if any(g.get("vendor") == "NVIDIA" for g in gpus) else {},
         # Keep legacy gpus intact.  A memory domain can also represent Apple
         # unified memory, which is not safely modelled as a GPU-only property.
         "memory_domains": _memory_domains(gpus),

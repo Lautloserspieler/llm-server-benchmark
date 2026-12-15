@@ -42,7 +42,7 @@ def total_gpu_vram_bytes(hardware: dict[str, Any]) -> int:
                 total += max(0, int(float(raw_bytes)))
                 continue
             except (TypeError, ValueError):
-                pass
+                pass  # ungueltiger Wert: auf MiB-Angabe zurueckfallen
         raw_mib = gpu.get("memory.total")
         if raw_mib not in (None, ""):
             with contextlib.suppress(TypeError, ValueError):

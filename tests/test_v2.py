@@ -84,7 +84,7 @@ def test_bootstrap_removes_old_followup_shards(tmp_path: Path) -> None:
 
 
 def test_verify_suite_requires_complete_manifest_model(tmp_path: Path, monkeypatch) -> None:
-    import llmbench.download as download
+    from llmbench import download
 
     monkeypatch.setattr(
         download,
@@ -106,7 +106,7 @@ def test_verify_suite_requires_complete_manifest_model(tmp_path: Path, monkeypat
 
 
 def test_download_raises_if_snapshot_finishes_without_model(tmp_path: Path, monkeypatch) -> None:
-    import llmbench.download as download
+    from llmbench import download
 
     monkeypatch.setattr(
         download,

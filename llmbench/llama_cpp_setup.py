@@ -87,7 +87,7 @@ def looks_like_gpu_present() -> bool:
             if re.search(r"VGA compatible controller|3D controller", out, re.IGNORECASE):
                 return True
         except Exception:
-            pass
+            pass  # lspci fehlt oder haengt: keine GPU-Erkennung
     return False
 
 

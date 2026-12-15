@@ -29,17 +29,13 @@ class CpuTelemetryProvider(abc.ABC):
 
     @abc.abstractmethod
     def initialize(self) -> bool:
-        ...
-
+        raise NotImplementedError
     @abc.abstractmethod
     def sample_cpu(self) -> CpuSample:
-        ...
-
+        raise NotImplementedError
     @abc.abstractmethod
     def shutdown(self) -> None:
-        ...
-
-
+        raise NotImplementedError
 class _RaplEnergyReader:
     """Read Linux powercap package-energy counters and derive package power."""
 

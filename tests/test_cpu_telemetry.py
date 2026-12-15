@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections import namedtuple
 
-import llmbench.cpu_telemetry as cpu_telemetry
+from llmbench import cpu_telemetry
 from llmbench.cpu_telemetry import (
     LinuxRaplCpuProvider,
     PsutilCpuProvider,

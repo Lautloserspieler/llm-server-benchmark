@@ -264,7 +264,7 @@ class PerformanceMode:
                 encoding="utf-8",
             )
         except OSError:
-            pass
+            pass  # Wiederherstellungsdatei ist optional
 
     def _sudo_available(self) -> bool:
         """`sudo -n` ohne Passwort, sonst einmalig interaktiv nachfragen."""

@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### System details in the test-conditions section
+
+- The test-conditions section now lists GPU, driver, compute capability, CUDA (driver) and CUDA toolkit (nvcc) in the terminal, HTML and PDF reports so runs on different systems can be compared.
+
 ### llama.cpp source build without the web UI
 
 - The llama.cpp source build failed on the server with "UI: missing required asset(s)" because the pre-built web UI from the Hugging Face bucket did not match the source version; the installer then fell back to Vulkan. The benchmark only uses the HTTP API of `llama-server`, so the installer now builds with `-DLLAMA_USE_PREBUILT_UI=OFF` without an embedded web UI and removes half-extracted UI files of earlier runs.

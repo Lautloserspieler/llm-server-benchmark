@@ -110,7 +110,9 @@ def test_ollama_catalog_selection_writes_selected_models(tmp_path: Path, monkeyp
     models = tmp_path / "models"
     models.mkdir()
 
-    monkeypatch.setattr(backend_model_select.console, "input", lambda *_args: "1,5")
+    refs = [str(item["ref"]) for item in backend_model_select.OLLAMA_MODEL_CATALOG]
+    choice = f"1,{refs.index('gpt-oss:20b') + 1}"
+    monkeypatch.setattr(backend_model_select.console, "input", lambda *_args: choice)
     selected = backend_model_select.select_models_for_backend(cfg, models)
 
     assert selected == ["gemma3:1b", "gpt-oss:20b"]

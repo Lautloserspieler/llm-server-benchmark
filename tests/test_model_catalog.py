@@ -173,3 +173,13 @@ def test_local_gguf_without_quantization_is_unknown(tmp_path):
     _write_runtime_models(config, "llama_cpp", ["/models/Qwen3-8B-custom.gguf"])
     (entry,) = yaml.safe_load(config.read_text(encoding="utf-8"))["models"]
     assert entry["precision"] == "unknown"
+
+
+def test_new_catalog_models_pin_the_same_quantization_on_every_backend():
+    for model_id in ("gemma4-e4b", "gemma4-26b-a4b", "granite4.2-30b", "qwen4-35b-a3b"):
+        model = model_catalog.get(model_id)
+        assert model is not None
+        assert model.reference("ollama").precision == "Q4_K_M"
+        assert model.reference("ollama").ref.endswith("q4_K_M")
+        assert model.reference("llama_cpp").precision == "Q4_K_M"
+        assert model.reference("vllm").precision == "bf16"

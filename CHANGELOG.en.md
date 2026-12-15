@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### Model catalog updated
+
+- New in the shared catalog (on llama.cpp, Ollama and vLLM): Gemma 4 E4B (small), Gemma 4 26B-A4B and Granite 4.2 30B (mid), Qwen4 35B-A3B (heavy, GGUF in three parts). The Ollama tags are pinned to Q4_K_M so the precision matches llama.cpp.
+- Hugging Face repositories and GGUF files of all catalog entries were checked against the Hub on 2026-12-15; the Ollama tags of the new models against the Ollama library.
+- Existing catalog IDs and display names are unchanged, so older results stay comparable. Selecting "A" (all standard models) therefore downloads about 68 GiB more.
+
 ### Report hints after a real-world run
 
 - VRAM overflow is reported per model (model size, VRAM, hint about shared memory) and marked as `vram_overflow` in the result. Previously the hint was lost for the second model because the runner removed identical warnings across models.

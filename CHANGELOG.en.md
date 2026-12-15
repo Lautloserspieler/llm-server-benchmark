@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### Findings from the 5090 run
+
+- A model the llama.cpp build cannot read (e.g. unknown tokenizer for Qwen4) is no longer reported as a capacity limit in GPU-overload mode; it is a failure with the real message.
+- Source builds report the release number (e.g. b12230) instead of build number 1 from the shallow clone.
+- The driver CUDA version is also looked up via `nvidia-smi -q`.
+
 ### System details in the test-conditions section
 
 - The test-conditions section now lists GPU, driver, compute capability, CUDA (driver) and CUDA toolkit (nvcc) in the terminal, HTML and PDF reports so runs on different systems can be compared.

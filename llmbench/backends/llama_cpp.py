@@ -177,6 +177,17 @@ def _looks_like_capacity_failure(result: dict[str, Any]) -> bool:
         str(result.get(key) or "")
         for key in ("error", "error_detail", "stderr_tail")
     ).lower()
+    # Ein Modell, das der Build nicht versteht (neue Architektur oder neuer Tokenizer), ist
+    # kein Speicherproblem und muss als echter Fehler mit der echten Meldung erscheinen.
+    incompatible = (
+        "unknown pre-tokenizer",
+        "unknown model architecture",
+        "error loading model vocabulary",
+        "error loading model architecture",
+        "unsupported model",
+    )
+    if any(marker in text for marker in incompatible):
+        return False
     markers = (
         "failed to load model",
         "out of memory",

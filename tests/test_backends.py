@@ -164,3 +164,16 @@ def test_overload_success_adds_model_specific_vram_overflow_warning(monkeypatch,
     assert result["vram_overflow"] is True
     overflow = [w for w in result["warnings"] if w.startswith("VRAM-Ueberlauf")]
     assert overflow and "13.00 GiB" in overflow[0] and "11.94 GiB" in overflow[0]
+
+
+def test_unknown_tokenizer_is_not_reported_as_capacity_failure():
+    from llmbench.backends.llama_cpp import _looks_like_capacity_failure
+
+    unknown = {
+        "status": "failed",
+        "stderr_tail": "llama_model_load: error loading model: error loading model vocabulary: "
+        "unknown pre-tokenizer type: 'qwen4'\nllama_model_load_from_file_impl: failed to load model",
+    }
+    assert not _looks_like_capacity_failure(unknown)
+    oom = {"status": "failed", "stderr_tail": "cudaMalloc failed: out of memory\nfailed to load model"}
+    assert _looks_like_capacity_failure(oom)

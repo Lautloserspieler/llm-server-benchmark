@@ -399,7 +399,11 @@ def _cuda_versions() -> dict[str, str]:
     info: dict[str, str] = {}
     with contextlib.suppress(Exception):
         cp = run_capture(["nvidia-smi"], timeout=10)
-        match = re.search(r"CUDA Version:\s*([0-9.]+)", cp.stdout or "") if cp.returncode == 0 else None
+        # Die Kopfzeile nennt "CUDA Version: 13.0"; je nach Treiber auch "CUDA Version : 13.0".
+        match = re.search(r"CUDA Version\s*:?\s*([0-9]+(?:\.[0-9]+)*)", cp.stdout or "", re.I)
+        if match is None:
+            cp = run_capture(["nvidia-smi", "-q"], timeout=10)
+            match = re.search(r"CUDA Version\s*:?\s*([0-9]+(?:\.[0-9]+)*)", cp.stdout or "", re.I)
         if match:
             info["driver_cuda_version"] = match.group(1)
     nvcc = _find_nvcc()

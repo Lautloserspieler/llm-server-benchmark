@@ -478,3 +478,10 @@ def test_source_build_removes_stale_ui_assets_before_configuring(tmp_path, monke
             backends=["cuda"],
         )
     assert seen == {"stale_present": False}
+
+
+def test_source_build_uses_release_tag_as_build_number(tmp_path):
+    args = lcs._cmake_args_for_backend(tmp_path / "b12230", tmp_path / "build", "cuda")
+    assert "-DLLAMA_BUILD_NUMBER=12230" in args
+    other = lcs._cmake_args_for_backend(tmp_path / "master", tmp_path / "build", "cpu")
+    assert not any(a.startswith("-DLLAMA_BUILD_NUMBER") for a in other)

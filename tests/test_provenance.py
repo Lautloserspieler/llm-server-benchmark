@@ -58,3 +58,20 @@ def test_cuda_versions_parse(monkeypatch):
     monkeypatch.setattr(hardware, "run_capture", fake)
     monkeypatch.setattr(hardware, "_find_nvcc", lambda: "/usr/local/cuda/bin/nvcc")
     assert hardware._cuda_versions() == {"driver_cuda_version": "13.0", "nvcc_version": "13.0.88"}
+
+
+def test_cuda_version_found_with_spaced_label(monkeypatch):
+    from types import SimpleNamespace
+
+    from llmbench import hardware
+
+    def fake(cmd, **_kwargs):
+        if cmd == ["nvidia-smi"]:
+            return SimpleNamespace(returncode=0, stdout="no version here")
+        if cmd == ["nvidia-smi", "-q"]:
+            return SimpleNamespace(returncode=0, stdout="CUDA Version                              : 13.1")
+        return SimpleNamespace(returncode=1, stdout="")
+
+    monkeypatch.setattr(hardware, "run_capture", fake)
+    monkeypatch.setattr(hardware, "_find_nvcc", lambda: None)
+    assert hardware._cuda_versions() == {"driver_cuda_version": "13.1"}

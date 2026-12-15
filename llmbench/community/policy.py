@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from llmbench.kv_cache import BACKEND_DETAIL_FIELDS as BACKEND_DETAIL_FIELDS, KV_CACHE_FIELDS as KV_CACHE_FIELDS
 
+__all__ = ["BACKEND_DETAIL_FIELDS", "KV_CACHE_FIELDS"]  # Re-Exports
+
 STATUSES = {"ok", "partial", "failed", "skipped_capacity", "skipped_quality_gate", "timeout", "skipped", "unknown", "completed"}
 FAILURES = {"failed", "partial", "timeout", "skipped_capacity", "skipped_quality_gate", "skipped"}
 METHODS = {"user_configuration", "configuration_default", "hardware_introspection", "backend_runtime_introspection", "backend_log_parsing", "cli_status_output", "model_metadata", "derived_calculation", "benchmark_measurement", "experimental_validation", "hardware_energy_counter"}

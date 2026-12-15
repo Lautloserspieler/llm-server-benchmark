@@ -321,6 +321,7 @@ def run_soak_test(
     telemetry: dict[str, Any] = {}
     failed_result: dict[str, Any] | None = None
     cleanup_errors: list[str] = []
+    wall = 0.0  # wird nur bei erfolgreichem Lauf gesetzt; bei failed_result nie verwendet
     try:
         cpu_endpoint_cfg = {
             "base_url": cpu_url,

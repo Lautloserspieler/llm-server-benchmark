@@ -57,13 +57,11 @@ class TelemetryProvider(abc.ABC):
     @abc.abstractmethod
     def initialize(self) -> bool:
         """Initialize the provider. Return True if successful."""
-        ...
-
+        raise NotImplementedError
     @abc.abstractmethod
     def sample_gpus(self) -> list[GpuSample]:
         """Sample current GPU metrics."""
-        ...
-
+        raise NotImplementedError
     def device_indices(self) -> list[int]:
         """Known vendor-local IDs, without taking another hardware sample."""
         return []
@@ -71,9 +69,7 @@ class TelemetryProvider(abc.ABC):
     @abc.abstractmethod
     def shutdown(self) -> None:
         """Clean up resources."""
-        ...
-
-
+        raise NotImplementedError
 class NvidiaProvider(TelemetryProvider):
     """NVML-based telemetry for NVIDIA GPUs with singleton initialization."""
 

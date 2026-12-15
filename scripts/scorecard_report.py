@@ -66,13 +66,17 @@ def summary(data: dict) -> str:
     lines = [
         "## OpenSSF Scorecard – verständlicher Sicherheitsbericht",
         "",
-        f"**Aktuelle SARIF-Befunde:** {sum(map(len, grouped.values()))} "
-        f"aus **{len(grouped)} Regeln**.",
+        (
+            f"**Aktuelle SARIF-Befunde:** {sum(map(len, grouped.values()))} "
+            f"aus **{len(grouped)} Regeln**."
+        ),
         "",
-        "> Dieser Bericht beschreibt ausschließlich den **aktuellen Scorecard-Lauf**. "
-        "Die Anzahl offener Alerts im GitHub-Security-Tab kann davon abweichen, "
-        "weil dort auch ältere Befunde und andere Scanner angezeigt werden. "
-        "Ein grüner Workflow bedeutet nicht, dass alle Scorecard-Prüfungen volle Punktzahl haben.",
+        (
+            "> Dieser Bericht beschreibt ausschließlich den **aktuellen Scorecard-Lauf**. "
+            "Die Anzahl offener Alerts im GitHub-Security-Tab kann davon abweichen, "
+            "weil dort auch ältere Befunde und andere Scanner angezeigt werden. "
+            "Ein grüner Workflow bedeutet nicht, dass alle Scorecard-Prüfungen volle Punktzahl haben."
+        ),
         "",
     ]
 
@@ -114,8 +118,10 @@ def summary(data: dict) -> str:
         "",
         "1. Aktuellen SARIF-Befund mit dem offenen GitHub-Alert vergleichen.",
         "2. Falls der Befund noch besteht: Ursache beheben und erneut scannen.",
-        "3. Falls er nicht mehr besteht: Scanner-Kategorie, Branch und "
-        "SARIF-Fingerprint prüfen; **nicht automatisch als behoben markieren**.",
+        (
+            "3. Falls er nicht mehr besteht: Scanner-Kategorie, Branch und "
+            "SARIF-Fingerprint prüfen; **nicht automatisch als behoben markieren**."
+        ),
         "4. Bewusste Restrisiken nur nach dokumentierter Prüfung als akzeptiert einstufen.",
         "",
     ])

@@ -195,7 +195,7 @@ class ResourceMonitor:
                 proc = psutil.Process(target_pid)
                 self._own_pids.update(child.pid for child in proc.children(recursive=True))
             except Exception:
-                pass
+                pass  # Prozess ist schon beendet oder nicht lesbar
 
     def _gpu_sample(self) -> list[dict[str, Any]]:
         if not self._provider:

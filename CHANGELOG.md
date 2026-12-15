@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### Code-Scanning aufgeraeumt
+
+- CodeQL-Hinweise ohne Verhaltensaenderung behoben: `wall` im Dauerlasttest wird vorab initialisiert, abstrakte Methoden nutzen `raise NotImplementedError` statt `...`, leere `except`-Bloecke sind kommentiert, doppelte Importe in Tests, Re-Exports in `community/policy.py` per `__all__` und implizite String-Verkettungen im Scorecard-Bericht geklammert.
+
 ### llama.cpp auf b12969
 
 - Der gepinnte llama.cpp-Build wechselt von b12230 auf b12969 (2026-12-03). Erst ab diesem Stand kennt llama.cpp den Tokenizer von Qwen4 (`model: qwen4`, #33626). Messwerte mit b12230 sind mit neuen Laeufen nicht direkt vergleichbar; die Build-ID steht im Nachweis der Testbedingungen.

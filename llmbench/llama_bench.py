@@ -197,7 +197,7 @@ def _drain(stream: IO[str], sink: list[str], on_line: Callable[[str], None] | No
                 continue
             buffer.append(char)
     except Exception:
-        pass
+        pass  # Lesefehler beenden nur die Live-Anzeige, der Lauf wertet stderr spaeter aus
     finally:
         if buffer:
             line = "".join(buffer)

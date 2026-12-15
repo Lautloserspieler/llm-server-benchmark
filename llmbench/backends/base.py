@@ -27,8 +27,7 @@ class BenchmarkBackend(abc.ABC):
         on_progress=None
     ) -> dict[str, Any]:
         """Runs a specific benchmark test."""
-        ...
-
+        raise NotImplementedError
     @abc.abstractmethod
     def start_server(
         self,
@@ -39,13 +38,11 @@ class BenchmarkBackend(abc.ABC):
         log_path: Path
     ) -> tuple[Any, str]:
         """Starts the server for endpoint testing."""
-        ...
-
+        raise NotImplementedError
     @abc.abstractmethod
     def stop_server(self, proc: Any) -> None:
         """Stops the running server."""
-        ...
-
+        raise NotImplementedError
     @abc.abstractmethod
     def wait_health(
         self, base_url: str, timeout_s: float, headers: dict[str, str] | None = None, proc: Any = None
@@ -55,8 +52,7 @@ class BenchmarkBackend(abc.ABC):
         ``proc`` is the handle returned by ``start_server``; backends that can
         detect a server that already exited should fail fast with its reason.
         """
-        ...
-
+        raise NotImplementedError
     # ------------------------------------------------------------- Lifecycle
     # Optional hooks, deliberately concrete and no-op by default.
     #

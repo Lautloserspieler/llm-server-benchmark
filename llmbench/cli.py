@@ -115,7 +115,7 @@ def _auto_install_llama_cpp_unix(root: Path) -> bool:
 
     print("\nllama.cpp fehlt. Suche einen passenden vorgebauten Build auf GitHub...")
     try:
-        state = ensure_llama_cpp(root, log=lambda msg: print(msg))
+        state = ensure_llama_cpp(root, log=print)
     except Exception as exc:
         print(f"Automatische llama.cpp-Installation fehlgeschlagen: {exc}", file=sys.stderr)
         return False

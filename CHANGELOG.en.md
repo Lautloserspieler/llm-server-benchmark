@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### Code scanning tidy-up
+
+- CodeQL findings fixed without behaviour changes: `wall` in the soak test is initialised up front, abstract methods use `raise NotImplementedError` instead of `...`, empty `except` blocks are commented, duplicate test imports, re-exports in `community/policy.py` via `__all__`, and implicit string concatenation in the scorecard report parenthesised.
+
 ### llama.cpp b12969
 
 - The pinned llama.cpp build moves from b12230 to b12969 (2026-12-03). Only from this build on does llama.cpp know the Qwen4 tokenizer (`model: qwen4`, #33626). Results measured with b12230 are not directly comparable with new runs; the build ID is listed in the test-conditions section.

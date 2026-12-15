@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### CI mit hash-gepinnten Abhaengigkeiten
+
+- Die CI installiert Entwicklungs-Abhaengigkeiten jetzt aus `requirements-dev.txt` mit `--require-hashes` (universell fuer Python 3.10 bis 3.14 und alle Plattformen aufgeloest) und danach das Projekt mit `--no-deps`. Das beantwortet die Scorecard-Meldungen zu Pinned-Dependencies in den Workflows; Dependabot haelt die Datei aktuell. Setup-Skripte fuer Endnutzer (`setup.sh`, `START_BENCHMARK.sh`) bleiben bewusst unveraendert.
+
 ### Code-Scanning aufgeraeumt
 
 - CodeQL-Hinweise ohne Verhaltensaenderung behoben: `wall` im Dauerlasttest wird vorab initialisiert, abstrakte Methoden nutzen `raise NotImplementedError` statt `...`, leere `except`-Bloecke sind kommentiert, doppelte Importe in Tests, Re-Exports in `community/policy.py` per `__all__` und implizite String-Verkettungen im Scorecard-Bericht geklammert.

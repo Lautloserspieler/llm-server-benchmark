@@ -50,7 +50,8 @@ jobs:
       - name: Check proposed source changes
         if: steps.check.outputs.update == 'true'
         run: |
-          python -m pip install -e '.[dev]'
+          pip install --require-hashes -r requirements-dev.txt
+          pip install --no-deps -e .
           python -m pytest tests/test_backend_release_watch.py tests/test_config.py tests/test_backend_setup.py tests/test_runner.py tests/test_llama_cpp_setup.py -q --no-cov
           ruff check llmbench/config.py llmbench/backend_setup.py scripts/backend_release_watch.py
 

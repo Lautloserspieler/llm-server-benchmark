@@ -179,7 +179,10 @@ class RichTqdm:
     _lock = threading.RLock()
     # Pro Modell genau eine sichtbare Byte-Leiste: huggingface_hub meldet dieselben Bytes
     # als "Download complete" und "Reconstruction complete" und zusaetzlich einen Dateizaehler.
-    _HIDDEN_PREFIXES = ("Reconstruction", "Fetching")
+    # huggingface_hub (Xet) legt "Reconstructing (incomplete total...)" an und benennt die
+    # Leiste spaeter in "Reconstruction complete" um; beide Namen muessen verborgen werden,
+    # sonst zaehlen dieselben Bytes doppelt.
+    _HIDDEN_PREFIXES = ("Reconstruct", "Fetching")
     _model_label: str | None = None
     _model_started: float | None = None
     _labelled = False

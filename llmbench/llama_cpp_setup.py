@@ -530,6 +530,11 @@ def _cmake_args_for_backend(source_dir: Path, build_dir: Path, backend: str) -> 
     args = ["cmake", "-S", str(source_dir), "-B", str(build_dir), "-DCMAKE_BUILD_TYPE=Release"]
     if backend == "cuda":
         args.append("-DGGML_CUDA=ON")
+        # nvcc liegt oft nur unter /usr/local/cuda/bin und nicht im PATH; CMake sucht
+        # den CUDA-Compiler sonst nicht dort ("No CMAKE_CUDA_COMPILER could be found").
+        nvcc = _which_nvcc()
+        if nvcc:
+            args.append(f"-DCMAKE_CUDA_COMPILER={nvcc}")
     elif backend == "vulkan":
         args.append("-DGGML_VULKAN=ON")
     elif backend != "cpu":

@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### Korrekturen nach Serverlauf (RTX 5090)
+
+- Download-Anzeige: Die angezeigte Groesse und Geschwindigkeit war doppelt so hoch (Qwen4 35B-A3B: 65,7 GB statt 32,9 GB). Der Xet-Downloader legt eine zweite Leiste "Reconstructing (incomplete total...)" an, die erst am Ende umbenannt wird; sie wird jetzt von Anfang an ausgeblendet und nicht mehr mitgezaehlt. Der Download selbst war nicht betroffen.
+- llama.cpp-CUDA-Build: Liegt nvcc nur unter `/usr/local/cuda/bin` (nicht im PATH), uebergibt der Installer den Compiler jetzt per `-DCMAKE_CUDA_COMPILER`. Bisher scheiterte CMake mit "No CMAKE_CUDA_COMPILER could be found" und der Installer fiel stillschweigend auf Vulkan zurueck.
+
 ### Modellkatalog aktualisiert
 
 - Neu im gemeinsamen Katalog (auf llama.cpp, Ollama und vLLM): Gemma 4 E4B (small), Gemma 4 26B-A4B und Granite 4.2 30B (mid), Qwen4 35B-A3B (heavy, GGUF in drei Teilen). Die Ollama-Tags sind explizit auf Q4_K_M festgelegt, damit die Praezision zu llama.cpp passt.

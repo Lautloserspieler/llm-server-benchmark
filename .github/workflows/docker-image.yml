@@ -149,8 +149,8 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+          python -m pip install --require-hashes -r requirements-dev.txt
+          python -m pip install --no-deps -e .
           pip check
           ruff check .
           mypy llmbench

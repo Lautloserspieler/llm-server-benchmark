@@ -764,3 +764,47 @@ def test_llama_gpu_apis_reads_the_device_list(monkeypatch, output, expected):
         lambda *_a, **_k: subprocess.CompletedProcess(args=[], returncode=0, stdout=output, stderr=""),
     )
     assert script._llama_gpu_apis(Path("server")) == expected
+
+
+def test_gguf_download_silences_hub_bars_and_announces(tmp_path, monkeypatch):
+    script = _script()
+    events = []
+    monkeypatch.setattr(script, "are_progress_bars_disabled", lambda: False)
+    monkeypatch.setattr(script, "disable_progress_bars", lambda: events.append("off"))
+    monkeypatch.setattr(script, "enable_progress_bars", lambda: events.append("on"))
+
+    def download(**_kwargs):
+        events.append("download")
+        return tmp_path / "gemma.gguf"
+
+    monkeypatch.setattr(script, "hf_hub_download", download)
+    notes = []
+    cfg = {"_config_dir": str(tmp_path), "_smoke_notify": notes.append}
+    script._smallest_catalog_gguf(cfg)
+    assert events == ["off", "download", "on"]
+    assert len(notes) == 1 and "Lade Testmodell" in notes[0]
+
+
+def test_gguf_download_restores_bars_after_failure(tmp_path, monkeypatch):
+    script = _script()
+    events = []
+    monkeypatch.setattr(script, "are_progress_bars_disabled", lambda: False)
+    monkeypatch.setattr(script, "disable_progress_bars", lambda: events.append("off"))
+    monkeypatch.setattr(script, "enable_progress_bars", lambda: events.append("on"))
+
+    def boom(**_kwargs):
+        raise OSError("offline")
+
+    monkeypatch.setattr(script, "hf_hub_download", boom)
+    with pytest.raises(OSError):
+        script._smallest_catalog_gguf({"_config_dir": str(tmp_path)})
+    assert events == ["off", "on"]
+
+
+def test_docker_notice_only_when_docker_backends_requested_and_missing(monkeypatch):
+    script = _script()
+    monkeypatch.setattr(script.docker_backend, "docker_available", lambda: False)
+    assert "ollama, vllm" in script._docker_notice(["llama_cpp", "ollama", "vllm"])
+    assert script._docker_notice(["llama_cpp"]) is None
+    monkeypatch.setattr(script.docker_backend, "docker_available", lambda: True)
+    assert script._docker_notice(["ollama"]) is None

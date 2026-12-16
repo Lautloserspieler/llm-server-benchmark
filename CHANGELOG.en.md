@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### Smoke test: Docker notice and calmer output
+
+- `SMOKE_ALL_BACKENDS` now reports right at the start when Docker is unreachable and Ollama/vLLM will be skipped, instead of only after the model download.
+- Downloading the test model no longer writes one tqdm line per update to the terminal; a message is shown instead while the animated display keeps counting elapsed time.
+- `setup.sh`, `START_BENCHMARK.sh` and `SMOKE_ALL_BACKENDS.sh` are now marked executable in the repository; no `chmod +x` is needed after cloning.
+
 ### CI with hash-pinned dependencies
 
 - CI now installs development dependencies from `requirements-dev.txt` with `--require-hashes` (resolved universally for Python 3.10 to 3.14 and all platforms) and then the project with `--no-deps`. This addresses the Scorecard Pinned-Dependencies findings in the workflows; Dependabot keeps the file current. End-user setup scripts (`setup.sh`, `START_BENCHMARK.sh`) are deliberately unchanged.

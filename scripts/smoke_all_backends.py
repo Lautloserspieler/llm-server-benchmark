@@ -27,6 +27,7 @@ from urllib.parse import urlparse
 
 import httpx
 from huggingface_hub import hf_hub_download
+from huggingface_hub.utils import are_progress_bars_disabled, disable_progress_bars, enable_progress_bars
 from rich.console import Console
 from rich.progress import BarColumn, Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
 from rich.table import Table
@@ -117,6 +118,12 @@ class SmokeProgress:
 
 
 def _smallest_catalog_gguf(cfg: dict) -> str:
+    """Return the smoke-test GGUF, downloading it once if it is not cached.
+
+    The default huggingface_hub/tqdm bars write one line per update to stderr and
+    garble the animated smoke progress, so they stay off here; the spinner row
+    keeps showing elapsed time and ``_smoke_notify`` announces the download.
+    """
     custom = cfg.get("_smoke_gguf")
     if custom:
         path = Path(custom).expanduser().resolve()
@@ -127,11 +134,21 @@ def _smallest_catalog_gguf(cfg: dict) -> str:
     cached = directory / "gemma-3-1b-it-Q4_K_M.gguf"
     if cached.is_file() and cached.stat().st_size > 0:
         return str(cached)
-    return str(hf_hub_download(
-        repo_id="ggml-org/gemma-3-1b-it-GGUF",
-        filename="gemma-3-1b-it-Q4_K_M.gguf",
-        local_dir=directory,
-    ))
+    notify = cfg.get("_smoke_notify")
+    if notify:
+        with contextlib.suppress(Exception):
+            notify("[llama_cpp] Lade Testmodell gemma-3-1b-it-Q4_K_M.gguf (ca. 0,8 GB, einmalig) ...")
+    bars_were_disabled = are_progress_bars_disabled()
+    disable_progress_bars()
+    try:
+        return str(hf_hub_download(
+            repo_id="ggml-org/gemma-3-1b-it-GGUF",
+            filename="gemma-3-1b-it-Q4_K_M.gguf",
+            local_dir=directory,
+        ))
+    finally:
+        if not bars_were_disabled:
+            enable_progress_bars()
 
 
 def _case(cfg: dict, name: str) -> tuple[str, dict]:
@@ -275,6 +292,14 @@ def _prerequisite(
     return None
 
 
+def _docker_notice(names: list[str]) -> str | None:
+    """Warn up front, before any download, that Docker backends cannot run."""
+    needed = [name for name in names if name != "llama_cpp"]
+    if needed and not docker_backend.docker_available():
+        return f"Hinweis: Docker nicht erreichbar; {', '.join(needed)} werden uebersprungen."
+    return None
+
+
 def _local_url(base_url: str) -> str:
     parsed = urlparse(base_url)
     host = parsed.hostname or ""
@@ -369,6 +394,7 @@ def run_one(
         if name not in BACKENDS:
             raise ValueError(f"Unbekanntes Backend: {name}")
         cfg = copy.deepcopy(source)
+        cfg["_smoke_notify"] = on_message
         cfg["tools"]["backend"] = name
         root = Path(cfg["_config_dir"])
         image = cfg["tools"].get(f"{name}_image") if name != "llama_cpp" else None
@@ -593,6 +619,9 @@ def main(argv: list[str] | None = None) -> int:
         console.print(f"Funktionscheck: Geraet={args.device} (auto bevorzugt GPU). Keine vergleichbaren Performancewerte.")
         console.print("Fehlende Backends werden automatisch installiert." if not args.no_install else "Automatische Installation deaktiviert.")
         console.print("Modelle werden beim ersten Lauf heruntergeladen und im Cache behalten. Strg+C bricht nach Aufraeumen ab.")
+        notice = _docker_notice(names)
+        if notice:
+            console.print(notice, markup=False)
         with SmokeProgress(console, len(names) * args.cycles, enabled=not args.no_progress) as progress:
             for name in names:
                 stop = False

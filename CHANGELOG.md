@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### Smoke-Test: Docker-Hinweis und ruhigere Anzeige
+
+- `SMOKE_ALL_BACKENDS` meldet jetzt gleich zu Beginn, wenn Docker nicht erreichbar ist und Ollama/vLLM deshalb uebersprungen werden, statt erst nach dem Modell-Download.
+- Der Download des Testmodells schreibt keine tqdm-Zeile pro Aktualisierung mehr in das Terminal; stattdessen erscheint eine Meldung, waehrend die animierte Anzeige die Laufzeit weiterzaehlt.
+- `setup.sh`, `START_BENCHMARK.sh` und `SMOKE_ALL_BACKENDS.sh` sind im Repository jetzt ausfuehrbar markiert; ein `chmod +x` nach dem Klonen entfaellt.
+
 ### CI mit hash-gepinnten Abhaengigkeiten
 
 - Die CI installiert Entwicklungs-Abhaengigkeiten jetzt aus `requirements-dev.txt` mit `--require-hashes` (universell fuer Python 3.10 bis 3.14 und alle Plattformen aufgeloest) und danach das Projekt mit `--no-deps`. Das beantwortet die Scorecard-Meldungen zu Pinned-Dependencies in den Workflows; Dependabot haelt die Datei aktuell. Setup-Skripte fuer Endnutzer (`setup.sh`, `START_BENCHMARK.sh`) bleiben bewusst unveraendert.

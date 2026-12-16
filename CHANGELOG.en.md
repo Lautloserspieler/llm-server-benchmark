@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 1.7.1 — 2026-12-16
+
 ### Archive extraction without the Python 3.14 warning
 
 - `safe_extract_tar` now calls `tarfile.extract` with `filter="data"` (in addition to its own validation; Python 3.14 uses it by default anyway). The `DeprecationWarning` seen in CI on Python 3.12+ goes away. Older patch releases without the parameter keep the previous call.
@@ -98,6 +100,33 @@
 ### Request level: latency, SLO and Goodput (#196)
 
 - New module `llmbench/request_metrics.py` (computation only, no network/GPU): per-request TTFT, TPOT, ITL and E2E, P50/P95/P99, per-workload SLO checks, and Request and Token Goodput alongside total throughput. Values that cannot be derived are `None` with a reason (`unavailable`), never 0. If a configured threshold cannot be checked the request is `unverifiable` rather than passing. Retries count once (last attempt), warmup is excluded. Not yet wired into the runner, CLI or reports.
+
+### Additional commits (original titles)
+
+- fix(archive): tarfile-Extraktion mit filter="data" (Python-3.14-Warnung) (#227) (3c00180)
+- fix(smoke): Docker-Hinweis vorab, ruhiger Modell-Download, Start-Skripte ausfuehrbar (#226) (cb7830b)
+- ci: install dev dependencies with pinned hashes (#225) (46e46d3)
+- chore: CodeQL-Hinweise ohne Verhaltensaenderung aufraeumen (#224) (f4fdcee)
+- chore: llama.cpp-Pin auf b12969 (Qwen4-Tokenizer) (#222) (dd4cceb)
+- fix: Ladefehler durch unbekannten Tokenizer nicht als Kapazitaet melden, Release-Nummer als Build-ID, CUDA-Version per nvidia-smi -q (#221) (6f335c1)
+- feat(report): GPU, Treiber, Compute Capability und CUDA-Versionen im Nachweis der Testbedingungen (#220) (1af61db)
+- fix(setup): llama.cpp-Source-Build ohne vorgebaute Web-UI (#219) (f7c6ace)
+- fix(setup): doppelt gezaehlte Download-Bytes, nvcc ausserhalb des PATH beim CUDA-Build (#218) (eb00adf)
+- feat(models): Modellkatalog aktualisiert (Gemma 4, Granite 4.2 30B, Qwen4 35B-A3B) (#216) (df724c8)
+- fix(report): VRAM-Ueberlauf je Modell, weniger Fehlalarme bei GPU-Fremdprozessen, schlankere Hinweise (#215) (41f5dda)
+- feat(ui): Statuszeile, Restzeit, Strg+C-Abbruch und Download-Leiste pro Modell (#209) (#214) (773b8f4)
+- feat(backends): SGLang Kontext-Probe und Fake-Server-Tests fuer Streaming und Telemetrie (#204) (#213) (785da5c)
+- feat(benchmark): Trace-Replay mit Fehlerinjektion und begrenztem Speicher (#199) (#212) (2977ac9)
+- feat(benchmark): deterministischer Lastplaner (#198) (#211) (c90433c)
+- feat(backends): SGLang-Backend-Skelett als nicht waehlbare Vorschau (#203) (#210) (017a013)
+- feat: token calibration records and optional tokenizer adapters (#197) (#208) (684d085)
+- feat: add request-level metrics core for latency, SLO and Goodput (#196) (#207) (399fd8e)
+- docs: update ROADMAP to released v1.7.0 (#195) (e8ad9ba)
+- test: update pinned action SHAs after Dependabot bumps (#194) (f784ad5)
+- build(deps): bump actions/setup-python from 5.6.0 to 7.1.0 (#142) (5ccae7f)
+- build(deps): bump actions/upload-artifact from 4.6.2 to 7.0.2 (#188) (8825546)
+- build(deps): bump the actions-minor-patch group across 1 directory with 6 updates (#187) (719186a)
+- chore: propose llama_cpp b12230 reference (#180) (a81f4ad)
 
 ## 1.7.0 — 2026-12-14
 

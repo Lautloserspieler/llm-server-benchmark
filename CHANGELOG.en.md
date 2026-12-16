@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### Setup: restart the Docker daemon only when needed
+
+- `setup.sh` (Docker mode, Linux) rewrote `/etc/docker/daemon.json` and restarted the Docker daemon on every run, even when the NVIDIA runtime was already registered. Without `live-restore` that stops running containers. `nvidia-ctk runtime configure` and the restart now only run when `docker info` does not list the `nvidia` runtime.
+
 ## 1.7.1 — 2026-12-16
 
 ### Archive extraction without the Python 3.14 warning

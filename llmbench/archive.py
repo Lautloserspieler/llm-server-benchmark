@@ -106,8 +106,14 @@ def safe_extract_tar(
 
     for member in members:
         # set_attrs=False verhindert, dass das Archiv Setuid-Bits oder
-        # Zeitstempel auf dem Zielsystem setzt.
-        tf.extract(member, path=dest, set_attrs=False)
+        # Zeitstempel auf dem Zielsystem setzt. Der "data"-Filter ist eine
+        # zweite Absicherung nach der eigenen Pruefung oben; Python 3.14 nutzt
+        # ihn ohnehin als Standard. Aeltere Patchstaende (vor 3.10.12/3.11.4)
+        # kennen den Parameter nicht.
+        if hasattr(tarfile, "data_filter"):
+            tf.extract(member, path=dest, set_attrs=False, filter="data")
+        else:
+            tf.extract(member, path=dest, set_attrs=False)
 
 
 def _extract_zip_members(

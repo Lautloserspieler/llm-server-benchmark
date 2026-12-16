@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### Archiv-Extraktion ohne Python-3.14-Warnung
+
+- `safe_extract_tar` ruft `tarfile.extract` jetzt mit `filter="data"` auf (zusaetzlich zur eigenen Pruefung; Python 3.14 nutzt ihn ohnehin als Standard). Die `DeprecationWarning` aus der CI mit Python 3.12+ entfaellt. Aeltere Patchstaende ohne den Parameter behalten den bisherigen Aufruf.
+
 ### Smoke-Test: Docker-Hinweis und ruhigere Anzeige
 
 - `SMOKE_ALL_BACKENDS` meldet jetzt gleich zu Beginn, wenn Docker nicht erreichbar ist und Ollama/vLLM deshalb uebersprungen werden, statt erst nach dem Modell-Download.

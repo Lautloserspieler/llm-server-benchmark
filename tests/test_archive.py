@@ -59,6 +59,19 @@ def test_safe_extract_tar_writes_regular_files(tmp_path: Path):
     assert (dest / "bundle" / "llama-bench").read_bytes() == b"binary"
 
 
+@pytest.mark.filterwarnings("error::DeprecationWarning")
+def test_safe_extract_tar_emits_no_deprecation_warning(tmp_path: Path):
+    # Python 3.12+ warns, wenn extract() ohne filter= aufgerufen wird; 3.14 aendert den Standard.
+    archive = _tar_with(
+        tmp_path,
+        [("bundle/", b"", "dir"), ("bundle/lib.so.1", b"x", "file"), ("bundle/lib.so", b"lib.so.1", "symlink")],
+    )
+    dest = tmp_path / "out"
+    dest.mkdir()
+    _extract_tar(archive, dest)
+    assert (dest / "bundle" / "lib.so").read_bytes() == b"x"
+
+
 @pytest.mark.parametrize(
     "name",
     [

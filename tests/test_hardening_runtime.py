@@ -89,3 +89,41 @@ test "$LLMBENCH_DOCKER_IMAGE" = llmbench-local:dev
            "LLMBENCH_DOCKER_IMAGE": "", "LLMBENCH_DOCKER_BUILD_IMAGE": ""}
     proc = _bash(script, tmp_path, env)
     assert proc.returncode == 0, proc.stdout + proc.stderr
+
+
+_HOST_PREP_STUBS = '''
+set -e
+source "$REVIEW_ROOT/scripts/docker_common.sh"
+ROOT_DIR="$PWD"
+CALLS="$PWD/calls"; : > "$CALLS"
+ui_step() { :; }; ui_warn() { :; }; ui_ok() { :; }; ui_fail() { :; }
+llmbench_install_compose_plugin_linux() { :; }
+llmbench_resolve_docker_cmd() { LLMBENCH_DOCKER_CMD=(docker); }
+docker() { [ "$1" = info ] && printf '%s' "$RUNTIMES_JSON"; return 0; }
+nvidia-smi() { :; }
+nvidia-ctk() { echo "ctk $*" >> "$CALLS"; }
+systemctl() { echo "systemctl $*" >> "$CALLS"; }
+_llmbench_sudo() { "$@"; }
+llmbench_prepare_docker_host
+'''
+
+
+@pytest.mark.skipif(BASH is None, reason="bash unavailable")
+def test_host_prep_leaves_docker_alone_when_nvidia_runtime_is_registered(tmp_path):
+    env = {"REVIEW_ROOT": ROOT.as_posix(),
+           "RUNTIMES_JSON": '{"io.containerd.runc.v2":{},"nvidia":{"path":"nvidia-container-runtime"},"runc":{}}'}
+    proc = _bash(_HOST_PREP_STUBS, tmp_path, env)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    # Weder daemon.json neu schreiben noch den Daemon neu starten.
+    assert (tmp_path / "calls").read_text() == ""
+
+
+@pytest.mark.skipif(BASH is None, reason="bash unavailable")
+def test_host_prep_configures_runtime_and_restarts_docker_when_nvidia_runtime_is_missing(tmp_path):
+    env = {"REVIEW_ROOT": ROOT.as_posix(), "RUNTIMES_JSON": '{"io.containerd.runc.v2":{},"runc":{}}'}
+    proc = _bash(_HOST_PREP_STUBS, tmp_path, env)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert (tmp_path / "calls").read_text().splitlines() == [
+        "ctk runtime configure --runtime=docker",
+        "systemctl restart docker",
+    ]

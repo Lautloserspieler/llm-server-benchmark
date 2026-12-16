@@ -180,6 +180,11 @@ llmbench_install_nvidia_toolkit_linux() {
     fi
 }
 
+# Ist die NVIDIA-Runtime in Docker schon registriert (docker info -> Runtimes)?
+llmbench_nvidia_runtime_registered() {
+    _llmbench_docker info --format '{{json .Runtimes}}' 2>/dev/null | grep -q '"nvidia"'
+}
+
 llmbench_prepare_docker_host() {
     if ! command -v docker >/dev/null 2>&1; then
         llmbench_install_docker_engine_linux || return 1
@@ -194,8 +199,10 @@ llmbench_prepare_docker_host() {
     if command -v nvidia-smi >/dev/null 2>&1; then
         if ! command -v nvidia-ctk >/dev/null 2>&1; then
             llmbench_install_nvidia_toolkit_linux || return 1
-        else
-            # Idempotent erneut konfigurieren; nvidia-ctk erhaelt andere daemon.json-Einstellungen.
+        elif ! llmbench_nvidia_runtime_registered; then
+            # Nur konfigurieren, wenn Docker die Runtime noch nicht kennt: Ein Neustart des
+            # Daemons beendet ohne live-restore laufende Container. nvidia-ctk erhaelt andere
+            # daemon.json-Einstellungen.
             _llmbench_sudo nvidia-ctk runtime configure --runtime=docker >/dev/null
             command -v systemctl >/dev/null 2>&1 && _llmbench_sudo systemctl restart docker
         fi

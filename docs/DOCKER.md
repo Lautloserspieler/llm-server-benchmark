@@ -112,8 +112,8 @@ Auf Ubuntu/Debian versucht `setup.sh` im Docker-Modus automatisch:
 
 1. Docker Engine + Buildx + Docker Compose Plugin einzurichten, falls Docker fehlt.
 2. NVIDIA Container Toolkit zu installieren, falls `nvidia-ctk` fehlt.
-3. `nvidia-ctk runtime configure --runtime=docker` auszufuehren.
-4. den Docker-Daemon neu zu starten.
+3. `nvidia-ctk runtime configure --runtime=docker` auszufuehren, falls Docker die NVIDIA-Runtime noch nicht kennt.
+4. den Docker-Daemon danach neu zu starten (nur dann; ist die Runtime schon registriert, bleibt Docker unberuehrt und laufende Container weiter aktiv).
 5. mit einem offiziellen NVIDIA-CUDA-Container `nvidia-smi` zu testen.
 6. das fertige GHCR-Image zu laden; nur bei Bedarf lokal zu bauen.
 7. im Image `llama-bench --list-devices` auf CUDA/NVIDIA zu pruefen.

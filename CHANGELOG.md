@@ -6,7 +6,7 @@
 
 ### Dokumentation: Apple-Silicon-Bestätigung
 
-- Die Korrekturen aus #145 (Doctor) und #146 (Community-Export), ausgeliefert mit #182, wurden von der Community auf echter Hardware bestätigt (Apple M4 Pro, Metal, llmbench 1.7.1, [Discussion #144](https://github.com/Lautloserspieler/llm-server-benchmark/discussions/144)). Das Wiki (Hardware-Telemetrie) hält fest, was damit belegt ist: Erkennung und Export. GPU-Telemetrie unter Apple Silicon bleibt unverifiziert.
+- Die Korrekturen aus #145 (Doctor) und #146 (Community-Export), ausgeliefert mit #182, wurden von [enmanuelmag](https://github.com/enmanuelmag) auf echter Hardware getestet und bestätigt (Apple M4 Pro, Metal, llmbench 1.7.1, [Discussion #144](https://github.com/Lautloserspieler/llm-server-benchmark/discussions/144)). Das Wiki (Hardware-Telemetrie) hält fest, was damit belegt ist: Erkennung und Export. GPU-Telemetrie unter Apple Silicon bleibt unverifiziert.
 
 ### Setup: Docker-Daemon nur bei Bedarf neu starten
 

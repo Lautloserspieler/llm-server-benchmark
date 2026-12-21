@@ -6,7 +6,7 @@
 
 ### Documentation: Apple Silicon confirmation
 
-- The fixes for #145 (doctor) and #146 (community export), shipped with #182, were confirmed by the community on physical hardware (Apple M4 Pro, Metal, llmbench 1.7.1, [Discussion #144](https://github.com/Lautloserspieler/llm-server-benchmark/discussions/144)). The wiki (Hardware Telemetry) records what this covers: detection and export. GPU telemetry on Apple Silicon remains unverified.
+- The fixes for #145 (doctor) and #146 (community export), shipped with #182, were tested and confirmed on physical hardware by [enmanuelmag](https://github.com/enmanuelmag) (Apple M4 Pro, Metal, llmbench 1.7.1, [Discussion #144](https://github.com/Lautloserspieler/llm-server-benchmark/discussions/144)). The wiki (Hardware Telemetry) records what this covers: detection and export. GPU telemetry on Apple Silicon remains unverified.
 
 ### Setup: restart the Docker daemon only when needed
 

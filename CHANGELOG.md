@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### Dokumentation: Apple-Silicon-Bestätigung
+
+- Die Korrekturen aus #145 (Doctor) und #146 (Community-Export), ausgeliefert mit #182, wurden von [enmanuelmag](https://github.com/enmanuelmag) auf echter Hardware getestet und bestätigt (Apple M4 Pro, Metal, llmbench 1.7.1, [Discussion #144](https://github.com/Lautloserspieler/llm-server-benchmark/discussions/144)). Das Wiki (Hardware-Telemetrie) hält fest, was damit belegt ist: Erkennung und Export. GPU-Telemetrie unter Apple Silicon bleibt unverifiziert.
+
 ### Setup: Docker-Daemon nur bei Bedarf neu starten
 
 - `setup.sh` (Docker-Modus, Linux) schrieb bei jedem Lauf `/etc/docker/daemon.json` neu und startete den Docker-Daemon neu, auch wenn die NVIDIA-Runtime laengst registriert war. Ohne `live-restore` beendet das laufende Container. Jetzt wird `nvidia-ctk runtime configure` mit anschliessendem Neustart nur ausgefuehrt, wenn `docker info` die Runtime `nvidia` nicht listet.

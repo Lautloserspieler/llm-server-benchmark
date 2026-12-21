@@ -37,6 +37,12 @@ AMD telemetry is collected through `rocm-smi` where available.
 
 Intel GPU telemetry is collected through `xpu-smi` (`xpu-smi discovery -j` for detection, `xpu-smi stats -d <id> -j` once per GPU) where available: utilization, VRAM, temperature and power. Values xpu-smi does not report stay empty rather than `0`; compute processes are not listed.
 
+## Apple Silicon
+
+`llmbench doctor` identifies Apple Silicon chips and their unified-memory domain and states the limits of GPU discovery instead of reporting CPU-only execution (#145). The community export keeps llama.cpp build commits and produces valid configuration fingerprints (#146).
+
+Both changes were confirmed on physical hardware, an Apple M4 Pro (Metal backend, llmbench 1.7.1), in [Discussion #144](https://github.com/Lautloserspieler/llm-server-benchmark/discussions/144): doctor identifies the chip, benchmark rows report Apple M4 Pro and `BLAS,MTL`, and exporting and validating results (also with `--exclude capabilities`) works. This confirmation covers detection and export only. GPU utilization, temperature and power on Apple Silicon have not been verified; other Apple chips are not claimed as validated.
+
 ## Baseline and foreign load
 
 Before load tests, llmbench attempts to capture an idle baseline. Foreign GPU processes are marked as potential interference.

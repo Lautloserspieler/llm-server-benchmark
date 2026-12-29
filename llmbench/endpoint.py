@@ -9,7 +9,7 @@ import re
 import statistics
 import subprocess
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -36,7 +36,7 @@ from .token_calibration import (
     resolve_tokenizer_from_config,
     summarize_records,
 )
-from .trace_replay import FaultPlan, build_manifest, inject_faults, iter_trace, replay as replay_trace
+from .trace_replay import FaultPlan, TraceEntry, build_manifest, inject_faults, iter_trace, replay as replay_trace
 from .utils import (
     auth_headers,
     format_exit_code,
@@ -815,10 +815,11 @@ async def _run_endpoint_load_async(
 
         async with httpx.AsyncClient(headers=auth_headers(cfg)) as client:
 
-            async def _send_trace_entry(entry) -> dict[str, Any]:
+            async def _send_trace_entry(entry: TraceEntry) -> dict[str, Any]:
                 req_cfg = dict(cfg)
                 if entry.output_tokens is not None:
                     req_cfg["max_tokens"] = int(entry.output_tokens)
+                prompt_text: str | None
                 if entry.input_tokens is not None:
                     prompt_text = build_filler_prompt(int(entry.input_tokens), f"[trace#{entry.index}]")
                     payload_item: Any = prompt_text
@@ -832,7 +833,7 @@ async def _run_endpoint_load_async(
                 results_by_index[entry.index] = (res, prompt_text, entry.input_tokens)
                 return res
 
-            send_fn = _send_trace_entry
+            send_fn: Callable[[TraceEntry], Awaitable[Any]] = _send_trace_entry
             if isinstance(cfg.get("trace_faults"), dict) and cfg["trace_faults"]:
                 fault_plan = FaultPlan(seed=int(cfg.get("seed", 42)), rates=cfg["trace_faults"])
                 send_fn = inject_faults(_send_trace_entry, fault_plan, replay_clock)

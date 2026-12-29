@@ -69,7 +69,8 @@ jobs:
           ruff check .
           mypy llmbench scripts/qualification_preflight.py
           pytest -q
-          pip-audit
+          # pillow 13.0.0 (via reportlab): CVE-2026-137940 has no PyPI fix yet; llmbench never calls PIL.ImageMath.
+          pip-audit --ignore-vuln CVE-2026-137940
           python -m build
       - name: Configure git credentials
         if: inputs.dry_run == false

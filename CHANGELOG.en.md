@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### CI: Temporary `pip-audit` exception for unfixed Pillow CVE
+
+- `docker-image.yml`, `security.yml`, and `release.yml` temporarily pass `--ignore-vuln CVE-2026-137940` for `pillow 13.0.0` (pulled transitively via `reportlab`) while no patched Pillow release is available on PyPI (`llmbench` never calls `PIL.ImageMath`).
+
 ### SGLang backend in Beta (#205, #167)
 
 - `sglang` is now selectable in `backend_setup.SUPPORTED_BACKENDS`, `config.VALID_BACKENDS` (`tools.backend: sglang`, `tools.sglang_image` pinned by tag + `@sha256`), and interactive setup (`backend_select`, `backend_model_select`, `model_catalog`, `vllm_setup.pull_selected_models`).

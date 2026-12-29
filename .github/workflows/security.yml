@@ -132,7 +132,9 @@ jobs:
       - run: |
           python -m pip install --require-hashes -r requirements-dev.txt
           python -m pip install --no-deps -e .
-      - run: pip-audit
+      - run: |
+          # pillow 13.0.0 (via reportlab): CVE-2026-137940 has no PyPI fix yet; llmbench never calls PIL.ImageMath.
+          pip-audit --ignore-vuln CVE-2026-137940
 
   codeql-python:
     name: CodeQL (python)

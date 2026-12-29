@@ -4,6 +4,19 @@
 
 ## Unreleased
 
+### SGLang backend in Beta (#205, #167)
+
+- `sglang` is now selectable in `backend_setup.SUPPORTED_BACKENDS`, `config.VALID_BACKENDS` (`tools.backend: sglang`, `tools.sglang_image` pinned by tag + `@sha256`), and interactive setup (`backend_select`, `backend_model_select`, `model_catalog`, `vllm_setup.pull_selected_models`).
+- `SglangBackend.capabilities` enables the fake-HTTP-server-verified Beta capabilities (`endpoint`, `streaming`, `concurrency`, `long_context`, `oom_probe`), while `kv_cache_observation`, `quantization`, and `multi_model` remain `False`.
+- `doctor`, `runner._tool_info`, `provenance`, `context_capability`, the `community-export` contract (including JSON schemas), and bilingual documentation (`README*`, `ROADMAP*`, `docs/architecture/backends*`) support `sglang` in Beta; physical GPU hardware qualification (#206) remains open.
+
+### Load profiles, token calibration, SLO/Goodput & reports (#196–#199, #201)
+
+- `EndpointConfig` / `SloConfig` and `llmbench run` now support `--load-mode` (`closed_loop`, `constant_rate`, `poisson`, `trace_replay`), `--arrival-rates`, `--trace-path`, `--tokenizer-path`, `--slo-ttft-ms`, `--slo-tpot-ms`, `--slo-e2e-s`, `--slo-success-rate`, and `--seed`.
+- `http_bench.one_completion_async` captures monotonic request timestamps (`sent_at`, `first_byte_at`, `first_token_at`, `last_token_at`, `completed_at`, `error_at`, optional `token_times`); `endpoint.py` and `http_bench.py` wire in `load_scheduler`, `trace_replay` (with manifest, fault injection, and bounded memory), `request_metrics.summarize` (TTFT/TPOT/E2E P50/P95/P99, SLOs, Request/Token Goodput, warmup exclusion), and `token_calibration`.
+- HTML, PDF, terminal reports, `endpoint_load.csv`, and `compare.py` surface traffic profiles, Goodput, calibration state, and generator saturation (`generator_saturated`), and refuse to rank non-comparable or saturated endpoint runs.
+- `test_huggingface_adapter_counts_with_a_local_file` now mocks `importlib.metadata.version` for the `"unknown"` fallback when `tokenizers` is installed locally.
+
 ### Documentation: Apple Silicon confirmation
 
 - The fixes for #145 (doctor) and #146 (community export), shipped with #182, were tested and confirmed on physical hardware by [enmanuelmag](https://github.com/enmanuelmag) (Apple M4 Pro, Metal, llmbench 1.7.1, [Discussion #144](https://github.com/Lautloserspieler/llm-server-benchmark/discussions/144)). The wiki (Hardware Telemetry) records what this covers: detection and export. GPU telemetry on Apple Silicon remains unverified.

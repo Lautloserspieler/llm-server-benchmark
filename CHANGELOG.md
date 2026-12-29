@@ -4,6 +4,19 @@
 
 ## Unreleased
 
+### SGLang-Backend im Beta-Status (#205, #167)
+
+- `sglang` ist jetzt in `backend_setup.SUPPORTED_BACKENDS`, `config.VALID_BACKENDS` (`tools.backend: sglang`, `tools.sglang_image` auf Tag + `@sha256` gepinnt) und im Setup (`backend_select`, `backend_model_select`, `model_catalog`, `vllm_setup.pull_selected_models`) auswaehlbar.
+- `SglangBackend.capabilities` meldet die per Fake-HTTP-Server belegten Beta-Faehigkeiten (`endpoint`, `streaming`, `concurrency`, `long_context`, `oom_probe`), waehrend `kv_cache_observation`, `quantization` und `multi_model` `False` bleiben.
+- `doctor`, `runner._tool_info`, `provenance`, `context_capability`, der `community-export`-Vertrag (inkl. JSON-Schemas) sowie die zweisprachige Dokumentation (`README*`, `ROADMAP*`, `docs/architecture/backends*`) unterstuetzen `sglang` im Beta-Status; die Hardwarequalifikation auf echter GPU (#206) steht noch aus.
+
+### Lastprofile, Token-Kalibrierung, SLO/Goodput & Berichte (#196–#199, #201)
+
+- `EndpointConfig` / `SloConfig` und `llmbench run` unterstuetzen jetzt `--load-mode` (`closed_loop`, `constant_rate`, `poisson`, `trace_replay`), `--arrival-rates`, `--trace-path`, `--tokenizer-path`, `--slo-ttft-ms`, `--slo-tpot-ms`, `--slo-e2e-s`, `--slo-success-rate` und `--seed`.
+- `http_bench.one_completion_async` erfasst monotone Request-Zeitstempel (`sent_at`, `first_byte_at`, `first_token_at`, `last_token_at`, `completed_at`, `error_at`, optional `token_times`); `endpoint.py` und `http_bench.py` integrieren `load_scheduler`, `trace_replay` (mit Manifest, Fehlerinjektion und begrenztem Speicher), `request_metrics.summarize` (TTFT/TPOT/E2E P50/P95/P99, SLO, Request-/Token-Goodput, Warmup-Ausschluss) und `token_calibration`.
+- HTML-, PDF-, Terminal-Berichte, `endpoint_load.csv` und `compare.py` zeigen Lastprofile, Goodput, Kalibrierungsstatus sowie Generator-Saettigung (`generator_saturated`) und verhindern ein Ranking nicht vergleichbarer oder gesaettigter Endpoint-Laeufe.
+- `test_huggingface_adapter_counts_with_a_local_file` mockt `importlib.metadata.version` sauber fuer den `"unknown"`-Fallback bei lokal installiertem `tokenizers`.
+
 ### Dokumentation: Apple-Silicon-Bestätigung
 
 - Die Korrekturen aus #145 (Doctor) und #146 (Community-Export), ausgeliefert mit #182, wurden von [enmanuelmag](https://github.com/enmanuelmag) auf echter Hardware getestet und bestätigt (Apple M4 Pro, Metal, llmbench 1.7.1, [Discussion #144](https://github.com/Lautloserspieler/llm-server-benchmark/discussions/144)). Das Wiki (Hardware-Telemetrie) hält fest, was damit belegt ist: Erkennung und Export. GPU-Telemetrie unter Apple Silicon bleibt unverifiziert.

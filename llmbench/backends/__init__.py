@@ -47,7 +47,7 @@ def get_backend_capabilities(cfg: dict[str, Any]) -> BackendCapabilities:
         from .sglang import SglangBackend
 
         return SglangBackend.capabilities
-    raise ValueError(f"Unbekanntes Backend: {name!r}. Erlaubt: llama_cpp, vllm, ollama")
+    raise ValueError(f"Unbekanntes Backend: {name!r}. Erlaubt: llama_cpp, vllm, ollama, sglang")
 
 
 def get_backend(cfg: dict[str, Any]) -> BenchmarkBackend:
@@ -89,7 +89,7 @@ def get_backend(cfg: dict[str, Any]) -> BenchmarkBackend:
             root=Path(cfg.get("_config_dir") or "."),
         )
 
-    raise ValueError(f"Unbekanntes Backend: {name!r}. Erlaubt: llama_cpp, vllm, ollama")
+    raise ValueError(f"Unbekanntes Backend: {name!r}. Erlaubt: llama_cpp, vllm, ollama, sglang")
 
 
 __all__ = [

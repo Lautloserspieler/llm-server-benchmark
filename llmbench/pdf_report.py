@@ -575,13 +575,39 @@ def generate_run_pdf(summary: dict[str, Any], path: str | Path) -> Path:
         endpoint = model.get("endpoint")
         if endpoint and endpoint.get("status") == "ok":
             story.append(Paragraph(_("Endpoint-/Multi-User-Test"), styles["h3"]))
+            rm = endpoint.get("request_metrics") or {}
+            sched = endpoint.get("scheduling") or {}
+            cal = endpoint.get("token_calibration") or {}
+            if rm or sched or cal.get("records"):
+                reqs = rm.get("requests") or {}
+                gp = rm.get("goodput") or {}
+                mode = endpoint.get("load_mode") or "closed_loop"
+                summary_line = (
+                    f"{_('Lastprofil')}: {mode} | "
+                    f"{_('Token-Goodput')}: {_fmt(gp.get('output_tokens_per_s'))} tok/s | "
+                    f"{_('SLO')}: {reqs.get('slo_pass', 0)}/{reqs.get('measured', 0)}"
+                )
+                if cal.get("records"):
+                    cal_state = _("verifiziert") if cal.get("verified") else _("nicht verifiziert")
+                    summary_line += f" | {_('Token-Kalibrierung')}: {cal_state}"
+                story.append(Paragraph(summary_line, styles["mutedKeep"]))
+                if sched.get("generator_saturated"):
+                    story.append(Paragraph(
+                        _("Warnung: Lastgenerator gesaettigt"), styles["warn"]
+                    ))
             ep_rows = [[_("Concurrency"), _("Erfolgreich"), _("System TPS"), _("TPS/Request"),
                         _("TTFT P50 ms"), _("TTFT P95 ms")]]
             for level in endpoint.get("levels", []):
-                p50 = level.get("ttft_p50_seconds")
-                p95 = level.get("ttft_p95_seconds")
+                lv_ttft = ((level.get("request_metrics") or {}).get("latency") or {}).get("ttft_s") or {}
+                p50 = lv_ttft.get("p50") if lv_ttft.get("p50") is not None else level.get("ttft_p50_seconds")
+                p95 = lv_ttft.get("p95") if lv_ttft.get("p95") is not None else level.get("ttft_p95_seconds")
+                load_col = (
+                    f"{_fmt(level.get('rate_rps'), 1)} RPS"
+                    if level.get("rate_rps") is not None
+                    else str(level.get("concurrency"))
+                )
                 ep_rows.append([
-                    str(level.get("concurrency")),
+                    load_col,
                     f"{level.get('successful')}/{level.get('requests')}",
                     _fmt(level.get("system_tps")), _fmt(level.get("avg_interactivity_tps")),
                     _fmt(p50 * 1000) if p50 is not None else "—",

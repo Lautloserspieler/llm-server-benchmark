@@ -6,9 +6,6 @@ besteht statt aus Download/Build von Binaries.
 
 Neue Backends brauchen nur einen weiteren Eintrag in ``BACKEND_IMAGES``/
 ``BACKEND_CONTAINERS``/``BACKEND_VOLUMES``, keine Aenderung an der Logik.
-Backends in der Vorschau (``PREVIEW_*``, aktuell SGLang) lassen sich bereits
-installieren und entfernen, sind aber noch nicht waehlbar: ``SUPPORTED_BACKENDS``
-(CLI-Auswahl, interaktive Auswahl, ``doctor``) enthaelt sie bewusst nicht.
 """
 
 from __future__ import annotations
@@ -34,6 +31,7 @@ DEFAULT_SGLANG_IMAGE = "lmsysorg/sglang:v1.0.0@sha256:02dea624d027bf1ecd8bbab463
 BACKEND_IMAGES: dict[str, str] = {
     "vllm": DEFAULT_VLLM_IMAGE,
     "ollama": DEFAULT_OLLAMA_IMAGE,
+    "sglang": DEFAULT_SGLANG_IMAGE,
 }
 
 # Container-Name je Backend. Fest vergeben, damit `uninstall-backend` auch nach
@@ -41,6 +39,7 @@ BACKEND_IMAGES: dict[str, str] = {
 BACKEND_CONTAINERS: dict[str, str] = {
     "vllm": "llmbench-vllm",
     "ollama": "llmbench-ollama",
+    "sglang": "llmbench-sglang",
 }
 
 # Benanntes Volume fuer heruntergeladene Modell-Gewichte / HF-Cache.
@@ -49,15 +48,15 @@ BACKEND_CONTAINERS: dict[str, str] = {
 BACKEND_VOLUMES: dict[str, str] = {
     "vllm": "llmbench-vllm-cache",
     "ollama": "llmbench-ollama-cache",
+    "sglang": "llmbench-sglang-cache",
 }
 
 SUPPORTED_BACKENDS = tuple(sorted(BACKEND_IMAGES))
 
-# Vorschau-Backends: Installieren/Entfernen funktioniert, Auswahl noch nicht.
-# Beim Beta-Release wandern die Eintraege in die Tabellen oben.
-PREVIEW_BACKEND_IMAGES: dict[str, str] = {"sglang": DEFAULT_SGLANG_IMAGE}
-PREVIEW_BACKEND_CONTAINERS: dict[str, str] = {"sglang": "llmbench-sglang"}
-PREVIEW_BACKEND_VOLUMES: dict[str, str] = {"sglang": "llmbench-sglang-cache"}
+# Vorschau-Backends (aktuell leer; SGLang ist im Beta-Status in SUPPORTED_BACKENDS).
+PREVIEW_BACKEND_IMAGES: dict[str, str] = {}
+PREVIEW_BACKEND_CONTAINERS: dict[str, str] = {}
+PREVIEW_BACKEND_VOLUMES: dict[str, str] = {}
 
 _ALL_IMAGES = {**BACKEND_IMAGES, **PREVIEW_BACKEND_IMAGES}
 _ALL_CONTAINERS = {**BACKEND_CONTAINERS, **PREVIEW_BACKEND_CONTAINERS}

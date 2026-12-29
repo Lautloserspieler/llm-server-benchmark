@@ -27,8 +27,8 @@ from dataclasses import dataclass, field
 import re
 from typing import Any
 
-BACKENDS = ("llama_cpp", "ollama", "vllm")
-_REF_KEY = {"llama_cpp": "llama_cpp", "ollama": "ollama", "vllm": "vllm"}
+BACKENDS = ("llama_cpp", "ollama", "sglang", "vllm")
+_REF_KEY = {"llama_cpp": "llama_cpp", "ollama": "ollama", "sglang": "vllm", "vllm": "vllm"}
 
 
 @dataclass(frozen=True)

@@ -69,16 +69,16 @@ capability-based.
 
 Current adapter state:
 
-| Capability | llama.cpp | vLLM | Ollama |
-| --- | --- | --- | --- |
-| endpoint | ✅ | ✅ | ✅ |
-| streaming | ✅ | ✅ | ✅ |
-| concurrency | ✅ | ✅ | ✅ |
-| long_context | ✅ | ✅ | ✅ |
-| kv_cache_observation | ✅ | ✅ | — |
-| oom_probe | ✅ | ✅ | ✅ |
-| quantization | ✅ | — | — |
-| multi_model | ✅ | — | — |
+| Capability | llama.cpp | vLLM | Ollama | SGLang (Beta) |
+| --- | --- | --- | --- | --- |
+| endpoint | ✅ | ✅ | ✅ | ✅ |
+| streaming | ✅ | ✅ | ✅ | ✅ |
+| concurrency | ✅ | ✅ | ✅ | ✅ |
+| long_context | ✅ | ✅ | ✅ | ✅ |
+| kv_cache_observation | ✅ | ✅ | — | — |
+| oom_probe | ✅ | ✅ | ✅ | ✅ |
+| quantization | ✅ | — | — | — |
+| multi_model | ✅ | — | — | — |
 
 A missing check mark does not mean the upstream runtime can never perform that operation.
 It means the current llmbench adapter does not yet expose a reproducible benchmark contract
@@ -118,9 +118,19 @@ Relevant serve arguments:
 - `--max-model-len` (via `endpoint.context_size`)
 - `--gpu-memory-utilization`, `--dtype`, additional `profile.additional_args`
 
+### SGLang (Beta)
+
+`SglangBackend` runs the pinned `lmsysorg/sglang` image (container `llmbench-sglang`,
+container port 30000) via `python3 -m sglang.launch_server`, measuring over the
+OpenAI-compatible `/v1/completions` API (`llmbench/http_bench.py`) and the generic
+context/OOM probe (`llmbench/backends/http_probe.py`).
+
+The backend is selectable in Beta (`tools.backend: sglang`, setup and reports supported),
+but has not yet completed physical GPU hardware qualification (#206).
+
 ### TGI migration
 
-TGI was removed in v1.7.0 under [#167](https://github.com/Lautloserspieler/llm-server-benchmark/issues/167), including legacy support. The maintainer cited insufficient performance, reliability and maintainability. Existing `tools.backend: tgi` configurations are rejected; select llama.cpp, vLLM or Ollama and choose the matching model reference/profile. SGLang beta is planned for v1.8.0 and is not selectable yet. Historical TGI results remain readable. Previously downloaded Docker images and model volumes are left on disk; remove them explicitly with Docker if no longer needed.
+TGI was removed in v1.7.0 under [#167](https://github.com/Lautloserspieler/llm-server-benchmark/issues/167), including legacy support. The maintainer cited insufficient performance, reliability and maintainability. Existing `tools.backend: tgi` configurations are rejected; select llama.cpp, vLLM, Ollama or SGLang (Beta) and choose the matching model reference/profile. Historical TGI results remain readable. Previously downloaded Docker images and model volumes are left on disk; remove them explicitly with Docker if no longer needed.
 
 ### Ollama
 

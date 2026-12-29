@@ -72,7 +72,7 @@ def _existing_remote_refs(cfg: dict[str, Any], backend: str) -> list[str]:
         p = Path(value)
         if p.exists() or p.is_absolute() or value.startswith((".", "~")):
             continue
-        if backend == "vllm" and "/" not in value:
+        if backend in {"vllm", "sglang"} and "/" not in value:
             continue
         if value not in refs:
             refs.append(value)
@@ -92,6 +92,8 @@ def _default_profiles(backend: str) -> list[dict[str, Any]]:
         ]
     if backend == "vllm":
         return [{"name": "vLLM-1GPU", "gpu_layers": -1, "tensor_parallel_size": 1, "gpu_memory_utilization": 0.90}]
+    if backend == "sglang":
+        return [{"name": "SGLang-1GPU", "gpu_layers": -1, "tensor_parallel_size": 1, "gpu_memory_utilization": 0.90}]
     raise ValueError(f"Unsupported backend: {backend}")
 
 
@@ -290,7 +292,7 @@ def _prompt_runtime_models(backend: str, config_path: Path, models_dir: Path) ->
     ]
     table.add_row("A", _("Alle Standardmodelle (ohne Extreme)"), _("{count} Modelle").format(count=len(standard_refs)))
     download_label = (_("Download bei der Einrichtung; Wiederverwendung im Benchmark")
-                      if backend == "vllm" else _("Runtime laedt das Modell bei Bedarf"))
+                      if backend in {"vllm", "sglang"} else _("Runtime laedt das Modell bei Bedarf"))
     table.add_row("R", remote_label, download_label)
     table.add_row("0", _("Keine Modelle konfigurieren"), _("Konfiguration bleibt ohne Modelle"))
     console.print(table)
@@ -368,7 +370,7 @@ def select_models_for_backend(
                 references.append(str(model_path))
         _write_runtime_models(config, backend, references)
         return references
-    if backend not in {"ollama", "vllm"}:
+    if backend not in {"ollama", "vllm", "sglang"}:
         raise ValueError(_("Unbekanntes Backend: {backend}").format(backend=backend))
 
     selected = _prompt_runtime_models(backend, config, models)
@@ -382,15 +384,19 @@ def select_models_for_backend(
             selected,
             log=lambda message: console.print(message),
         )
-    elif backend == "vllm" and prepare_selected and selected:
+    elif backend in {"vllm", "sglang"} and prepare_selected and selected:
         from .vllm_setup import pull_selected_models as pull_huggingface_models
 
         console.print()
         console.print(_("Ausgewaehlte Hugging-Face-Modelle werden jetzt heruntergeladen."), style="bold cyan")
-        pull_huggingface_models(
-            root, selected, image=(cfg.get("tools") or {}).get("vllm_image"),
-            log=lambda message: console.print(message),
-        )
+        image_key = "vllm_image" if backend == "vllm" else "sglang_image"
+        pull_kwargs: dict[str, Any] = {
+            "image": (cfg.get("tools") or {}).get(image_key),
+            "log": lambda message: console.print(message),
+        }
+        if backend != "vllm":
+            pull_kwargs["backend_name"] = backend
+        pull_huggingface_models(root, selected, **pull_kwargs)
     return selected
 
 

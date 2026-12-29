@@ -311,39 +311,142 @@ def _system_power_table(profile: dict[str, Any]) -> str:
     )
 
 
+def _calibration_label(cal: dict[str, Any] | None) -> str:
+    if not isinstance(cal, dict) or not cal.get("records"):
+        return ""
+    if cal.get("verified"):
+        tok = cal.get("tokenizer") or {}
+        name = tok.get("name") or _("Tokenizer")
+        return f"{_('Token-Kalibrierung')}: {_('verifiziert')} ({name})"
+    states = cal.get("states") or {}
+    state = next(iter(states), "unverified")
+    reason = cal.get("reason") or (cal.get("sample_record") or {}).get("reason") or ""
+    label = {
+        "truncated": _("gekuerzt"),
+        "mismatch": _("Abweichung"),
+        "unverified": _("nicht verifiziert"),
+    }.get(state, state)
+    return f"{_('Token-Kalibrierung')}: {label}" + (f" ({reason})" if reason else "")
+
+
 def _endpoint_table(ep: dict[str, Any]) -> str:
     if not ep:
         return ""
     if ep.get("status") != "ok":
         return f"<p class='status-failed'>{_('Endpoint-Test fehlgeschlagen')}: {esc(ep.get('error'))}</p>"
     settings = ep.get("settings") or {}
+    load_mode = ep.get("load_mode") or settings.get("load_mode") or "closed_loop"
+    rm = ep.get("request_metrics") or {}
+    sched = ep.get("scheduling") or {}
+    cal = ep.get("token_calibration")
+    has_track_a = bool(rm or sched or cal or any(lv.get("rate_rps") is not None for lv in ep.get("levels", [])))
+
     head = (
         f"<p class='muted small'>{_('Profil')}: <code>{esc(ep.get('profile'))}</code> · "
+        f"{_('Lastprofil')}: <code>{esc(load_mode)}</code> · "
         f"max_tokens {esc(settings.get('max_tokens'))} · seed {esc(settings.get('seed'))} · "
         f"ignore_eos {esc(settings.get('ignore_eos'))} · "
         f"Warmup {esc((ep.get('warmup') or {}).get('requests'))} {_('Requests (verworfen)')}</p>"
     )
+
+    notes: list[str] = []
+    if sched.get("generator_saturated"):
+        reasons = ", ".join(str(r) for r in (sched.get("saturation_reasons") or []))
+        notes.append(
+            f"<p class='status-timeout'>{_('Warnung: Lastgenerator gesaettigt')} "
+            f"({esc(reasons)}; {_('verpasste Ankuenfte')}: {esc(sched.get('missed_arrivals', 0))}, "
+            f"max Lag: {fms(sched.get('max_dispatch_lag_s'))} ms)</p>"
+        )
+    if rm:
+        reqs = rm.get("requests") or {}
+        gp = rm.get("goodput") or {}
+        tp = rm.get("throughput") or {}
+        slo_line = (
+            f"{_('SLO')}: {esc(reqs.get('slo_pass', 0))} {_('bestanden')}, "
+            f"{esc(reqs.get('slo_fail', 0))} {_('fehlgeschlagen')}, "
+            f"{esc(reqs.get('slo_unverifiable', 0))} {_('nicht pruefbar')} "
+            f"({esc(reqs.get('warmup_excluded', 0))} {_('Warmup ausgeschlossen')})"
+        )
+        gp_line = (
+            f"{_('Request-Goodput')}: {fnum(gp.get('requests_per_s'))} req/s · "
+            f"{_('Token-Goodput')}: {fnum(gp.get('output_tokens_per_s'))} tok/s · "
+            f"{_('Gesamtdurchsatz')}: {fnum(tp.get('total_output_tokens_per_s'))} tok/s"
+        )
+        notes.append(f"<p class='muted small'>{slo_line}<br>{gp_line}</p>")
+    cal_text = _calibration_label(cal)
+    if cal_text:
+        notes.append(f"<p class='muted small'>{esc(cal_text)}</p>")
+    replay_info = ep.get("trace_replay") or {}
+    if replay_info.get("manifest"):
+        mf = replay_info["manifest"]
+        st = replay_info.get("stats") or {}
+        notes.append(
+            f"<p class='muted small'>{_('Trace-Replay')}: {esc(mf.get('file'))} "
+            f"({esc(mf.get('entries'))} Requests, sha256 <code>{esc(str(mf.get('sha256') or '')[:12])}</code>, "
+            f"within_tolerance={esc(st.get('within_tolerance'))}, all_accounted={esc(st.get('all_accounted'))})</p>"
+        )
+
     rows = []
     for x in ep.get("levels", []):
         note = f"<br><span class='small status-timeout'>{esc(x.get('note'))}</span>" if x.get("note") else ""
-        rows.append(
-            "<tr>"
-            f"<td class='num'>{esc(x.get('concurrency'))}</td>"
-            f"<td class='num'>{esc(x.get('successful'))}/{esc(x.get('requests'))}{note}</td>"
-            f"<td class='num'><strong>{fnum(x.get('system_tps'))}</strong></td>"
-            f"<td class='num'>{fnum(x.get('avg_interactivity_tps'))}</td>"
-            f"<td class='num'>{fms(x.get('ttft_p50_seconds'))}</td>"
-            f"<td class='num'>{fms(x.get('ttft_p95_seconds'))}</td>"
-            "</tr>"
+        lv_rm = x.get("request_metrics") or {}
+        lv_lat = lv_rm.get("latency") or {}
+        lv_gp = lv_rm.get("goodput") or {}
+        ttft = lv_lat.get("ttft_s") or {}
+        tpot = lv_lat.get("tpot_s") or {}
+        e2e = lv_lat.get("e2e_s") or {}
+        p50 = ttft.get("p50") if ttft.get("p50") is not None else x.get("ttft_p50_seconds")
+        p95 = ttft.get("p95") if ttft.get("p95") is not None else x.get("ttft_p95_seconds")
+        load_label = (
+            f"{fnum(x.get('rate_rps'), 2)} RPS"
+            if x.get("rate_rps") is not None
+            else str(x.get("concurrency"))
         )
-    return head + (
-        f"<div class='table-wrap'><table><thead><tr><th class='num'>{_('Concurrency')}</th>"
-        f"<th class='num'>{_('Erfolgreich')}</th><th class='num'>{_('System TPS')}</th>"
-        f"<th class='num'>{_('TPS/Request')}</th><th class='num'>{_('TTFT P50 ms')}</th>"
-        f"<th class='num'>{_('TTFT P95 ms')}</th></tr></thead><tbody>"
-        + "".join(rows)
-        + "</tbody></table></div>"
-    )
+        if has_track_a:
+            rows.append(
+                "<tr>"
+                f"<td class='num'>{esc(load_label)}</td>"
+                f"<td class='num'>{esc(x.get('successful'))}/{esc(x.get('requests'))}{note}</td>"
+                f"<td class='num'><strong>{fnum(x.get('system_tps'))}</strong></td>"
+                f"<td class='num'>{fnum(lv_gp.get('output_tokens_per_s'))}</td>"
+                f"<td class='num'>{fms(p50)}</td>"
+                f"<td class='num'>{fms(p95)}</td>"
+                f"<td class='num'>{fms(ttft.get('p99'))}</td>"
+                f"<td class='num'>{fms(tpot.get('p95'))}</td>"
+                f"<td class='num'>{fnum(e2e.get('p95'))}</td>"
+                "</tr>"
+            )
+        else:
+            rows.append(
+                "<tr>"
+                f"<td class='num'>{esc(x.get('concurrency'))}</td>"
+                f"<td class='num'>{esc(x.get('successful'))}/{esc(x.get('requests'))}{note}</td>"
+                f"<td class='num'><strong>{fnum(x.get('system_tps'))}</strong></td>"
+                f"<td class='num'>{fnum(x.get('avg_interactivity_tps'))}</td>"
+                f"<td class='num'>{fms(p50)}</td>"
+                f"<td class='num'>{fms(p95)}</td>"
+                "</tr>"
+            )
+    if has_track_a:
+        table = (
+            f"<div class='table-wrap'><table><thead><tr><th class='num'>{_('Last / Concurrency')}</th>"
+            f"<th class='num'>{_('Erfolgreich')}</th><th class='num'>{_('System TPS')}</th>"
+            f"<th class='num'>{_('Goodput TPS')}</th><th class='num'>{_('TTFT P50 ms')}</th>"
+            f"<th class='num'>{_('TTFT P95 ms')}</th><th class='num'>{_('TTFT P99 ms')}</th>"
+            f"<th class='num'>{_('TPOT P95 ms')}</th><th class='num'>{_('E2E P95 s')}</th></tr></thead><tbody>"
+            + "".join(rows)
+            + "</tbody></table></div>"
+        )
+    else:
+        table = (
+            f"<div class='table-wrap'><table><thead><tr><th class='num'>{_('Concurrency')}</th>"
+            f"<th class='num'>{_('Erfolgreich')}</th><th class='num'>{_('System TPS')}</th>"
+            f"<th class='num'>{_('TPS/Request')}</th><th class='num'>{_('TTFT P50 ms')}</th>"
+            f"<th class='num'>{_('TTFT P95 ms')}</th></tr></thead><tbody>"
+            + "".join(rows)
+            + "</tbody></table></div>"
+        )
+    return head + "".join(notes) + table
 
 
 def _soak_table(soak_runs: list[dict[str, Any]]) -> str:

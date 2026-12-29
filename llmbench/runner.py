@@ -152,34 +152,20 @@ def _tool_info(cfg: dict[str, Any]) -> dict[str, Any]:
     info: dict[str, Any] = {"llmbench_version": __version__}
     name = backend_name(cfg)
 
-    if name == "vllm":
+    if name in {"vllm", "ollama", "sglang"}:
         # Bei einem Container-Backend gibt es keine Programmdatei, die sich
         # hashen liesse. Image-Tag und -Digest uebernehmen exakt dieselbe Rolle:
         # sie belegen, welche Serverversion gemessen hat.
-        from .backend_setup import DEFAULT_VLLM_IMAGE
+        from .backend_setup import default_image
         from .docker_backend import image_digest
 
-        image = cfg["tools"].get("vllm_image") or DEFAULT_VLLM_IMAGE
+        image = cfg["tools"].get(f"{name}_image") or default_image(name)
         digest = None
         try:
             digest = image_digest(image)
         except Exception:
             digest = None
-        info["vllm"] = {"image": image, "digest": digest}
-        return info
-
-
-    if name == "ollama":
-        from .backend_setup import DEFAULT_OLLAMA_IMAGE
-        from .docker_backend import image_digest
-
-        image = cfg["tools"].get("ollama_image") or DEFAULT_OLLAMA_IMAGE
-        digest = None
-        try:
-            digest = image_digest(image)
-        except Exception:
-            digest = None
-        info["ollama"] = {"image": image, "digest": digest}
+        info[name] = {"image": image, "digest": digest}
         return info
 
     info["llama_bench"] = probe_build(cfg["tools"]["llama_bench"], with_hash=with_hash)
@@ -613,6 +599,7 @@ def _run_suite(
 
         endpoint_cfg = dict(cfg.get("endpoint", {}))
         endpoint_cfg.update(model.get("endpoint", {}) or {})
+        endpoint_cfg.setdefault("_config_dir", cfg.get("_config_dir"))
         endpoint_cfg = backend.prepare_endpoint_config(endpoint_cfg)
         if endpoint_cfg.get("enabled") and not skip_endpoint and not profiles:
             summary["warnings"].append(
@@ -685,6 +672,7 @@ def _run_suite(
     _write_summary(run_dir / "summary.json", summary, cfg)
     artifact_summary = encode_v3(summary, cfg.get("_gpu_layers_origins"))
     _write_csv(run_dir / "benchmarks.csv", artifact_summary)
+    _write_endpoint_csv(run_dir / "endpoint_load.csv", artifact_summary)
     generate_run_html(artifact_summary, run_dir / "report.html")
     try:
         generate_run_pdf(artifact_summary, run_dir / "report.pdf")
@@ -829,3 +817,76 @@ def _write_csv(path: Path, summary: dict[str, Any]) -> None:
                             "avg_ts_source": (raw_avg.get("source") or raw_avg.get("status") or "") if isinstance(raw_avg, dict) else ("unknown" if raw_avg is not None else ""),
                             **csv_kv_values,
                         })
+
+
+def _write_endpoint_csv(path: Path, summary: dict[str, Any]) -> None:
+    """Persist endpoint/SLO/Goodput levels as CSV when endpoint measurements exist."""
+    from .result_schema import scalar_summary
+
+    summary = scalar_summary(summary)
+    rows: list[dict[str, Any]] = []
+    for m in summary.get("models", []):
+        model_name = (m.get("model") or {}).get("name")
+        ep = m.get("endpoint") or {}
+        if ep.get("status") != "ok":
+            continue
+        load_mode = ep.get("load_mode") or "closed_loop"
+        ep_cal_states = (ep.get("token_calibration") or {}).get("states") or {}
+        ep_cal_state = (
+            "exact"
+            if (ep.get("token_calibration") or {}).get("verified")
+            else (next(iter(ep_cal_states), None) or "")
+        )
+        for lv in ep.get("levels") or []:
+            rm = lv.get("request_metrics") or {}
+            reqs = rm.get("requests") or {}
+            lat = rm.get("latency") or {}
+            ttft = lat.get("ttft_s") or {}
+            tpot = lat.get("tpot_s") or {}
+            e2e = lat.get("e2e_s") or {}
+            gp = rm.get("goodput") or {}
+            sched = lv.get("scheduling") or {}
+            cal = lv.get("token_calibration") or {}
+            cal_states = cal.get("states") or {}
+            cal_state = "exact" if cal.get("verified") else (next(iter(cal_states), None) or ep_cal_state)
+
+            def _to_ms(val: Any) -> float | None:
+                return round(float(val) * 1000.0, 3) if val is not None else None
+
+            rows.append({
+                "server_name": summary.get("server_name"),
+                "model": model_name,
+                "load_mode": load_mode,
+                "concurrency": lv.get("concurrency"),
+                "rate_rps": lv.get("rate_rps"),
+                "requests": lv.get("requests"),
+                "successful": lv.get("successful"),
+                "failed": lv.get("failed"),
+                "missed_arrivals": lv.get("missed_arrivals", 0),
+                "system_tps": lv.get("system_tps"),
+                "avg_interactivity_tps": lv.get("avg_interactivity_tps"),
+                "ttft_p50_ms": _to_ms(ttft.get("p50") if ttft.get("p50") is not None else lv.get("ttft_p50_seconds")),
+                "ttft_p95_ms": _to_ms(ttft.get("p95") if ttft.get("p95") is not None else lv.get("ttft_p95_seconds")),
+                "ttft_p99_ms": _to_ms(ttft.get("p99")),
+                "tpot_p50_ms": _to_ms(tpot.get("p50")),
+                "tpot_p95_ms": _to_ms(tpot.get("p95")),
+                "tpot_p99_ms": _to_ms(tpot.get("p99")),
+                "e2e_p50_s": e2e.get("p50"),
+                "e2e_p95_s": e2e.get("p95"),
+                "request_goodput_rps": gp.get("requests_per_s"),
+                "token_goodput_tps": gp.get("output_tokens_per_s"),
+                "slo_pass": reqs.get("slo_pass"),
+                "slo_fail": reqs.get("slo_fail"),
+                "slo_unverifiable": reqs.get("slo_unverifiable"),
+                "warmup_excluded": reqs.get("warmup_excluded"),
+                "generator_saturated": sched.get("generator_saturated"),
+                "max_dispatch_lag_s": sched.get("max_dispatch_lag_s"),
+                "calibration_state": cal_state,
+            })
+    if not rows:
+        return
+    fields = list(rows[0].keys())
+    with path.open("w", newline="", encoding="utf-8-sig") as f:
+        w = csv.DictWriter(f, fieldnames=fields)
+        w.writeheader()
+        w.writerows(rows)

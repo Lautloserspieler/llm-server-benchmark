@@ -44,12 +44,21 @@ def test_declined_selected_backend_installs_nothing(monkeypatch, tmp_path):
 
 def test_confirmed_backend_is_installed(monkeypatch, tmp_path):
     installed = _fake_env(monkeypatch, tmp_path, docker=True, tty=True, answer=True)
-    # Verfuegbar: 1 llama.cpp, 2 Ollama, 3 vLLM.
-    monkeypatch.setattr(backend_select.console, "input", lambda *_args: "3")
+    # Verfuegbar: 1 llama.cpp, 2 Ollama, 3 SGLang (Beta), 4 vLLM.
+    monkeypatch.setattr(backend_select.console, "input", lambda *_args: "4")
     backend_select.select_backends(tmp_path, "benchmark.yaml")
     assert installed == ["vllm"]
     cfg = yaml.safe_load((tmp_path / "benchmark.yaml").read_text(encoding="utf-8"))
     assert cfg["tools"]["backend"] == "vllm"
+
+
+def test_confirmed_sglang_backend_is_installed(monkeypatch, tmp_path):
+    installed = _fake_env(monkeypatch, tmp_path, docker=True, tty=True, answer=True)
+    monkeypatch.setattr(backend_select.console, "input", lambda *_args: "3")
+    backend_select.select_backends(tmp_path, "benchmark.yaml")
+    assert installed == ["sglang"]
+    cfg = yaml.safe_load((tmp_path / "benchmark.yaml").read_text(encoding="utf-8"))
+    assert cfg["tools"]["backend"] == "sglang"
 
 
 def test_confirmed_ollama_backend_is_installed(monkeypatch, tmp_path):

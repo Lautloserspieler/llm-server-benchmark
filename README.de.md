@@ -84,7 +84,7 @@ Es sollte außerdem beantworten:
 | **llama.cpp** | ✅ Unterstützt | Nativ | Referenz-Backend mit `llama-bench` und `llama-server` |
 | **vLLM** | ✅ Unterstützt | Docker | OpenAI-kompatibles Serving-Backend |
 | **Ollama** | ✅ Unterstützt | Docker | Native API; CPU und GPU |
-| **SGLang** | 📋 Geplant | Docker (geplant) | Ersatz fuer TGI; Beta fuer 1.8.0 geplant; noch kein Adapter verfuegbar |
+| **SGLang** | 🧪 Beta | Docker | OpenAI-kompatibles Serving-Backend; per Fake-Server getestet, Hardwarequalifikation (#206) offen |
 
 Diese Angaben beschreiben Implementierung und Wartungsumfang. Die Hardwarequalifikation
 fuer v1.7.0 ist noch offen; siehe [Nachweise und offene Abnahmen](docs/validation/v1.7.0-qualification.md).
@@ -217,13 +217,13 @@ Apple-Silicon-Beschleunigung wird durch den plattformeigenen llama.cpp-Build ber
 
 # Kurzer Test aller Backends
 
-TGI wurde in v1.7.0 gemaess [#167](https://github.com/Lautloserspieler/llm-server-benchmark/issues/167) einschliesslich Legacy-Support entfernt: unzureichende Leistung, Zuverlaessigkeit und Wartbarkeit. `tools.backend: tgi` wird abgewiesen. llama.cpp, vLLM oder Ollama mit passender Modellreferenz und passendem Profil auswaehlen. Historische Ergebnisse bleiben lesbar. Vorhandene Docker-Images und Modell-Volumes werden nicht automatisch geloescht. SGLang-Beta ist fuer v1.8.0 geplant.
+TGI wurde in v1.7.0 gemaess [#167](https://github.com/Lautloserspieler/llm-server-benchmark/issues/167) einschliesslich Legacy-Support entfernt: unzureichende Leistung, Zuverlaessigkeit und Wartbarkeit. `tools.backend: tgi` wird abgewiesen. llama.cpp, vLLM, Ollama oder SGLang (Beta) mit passender Modellreferenz und passendem Profil auswaehlen. Historische Ergebnisse bleiben lesbar. Vorhandene Docker-Images und Modell-Volumes werden nicht automatisch geloescht.
 
 `SMOKE_ALL_BACKENDS.bat` unter Windows oder `bash SMOKE_ALL_BACKENDS.sh` unter Linux starten. Der Starter richtet bei Bedarf eine `.venv` mit den Python-Projektabhaengigkeiten ein. Der Test prueft llama.cpp, Ollama und vLLM nacheinander. Im Terminal zeigen Fortschrittsbalken die abgeschlossenen Backends und Testphasen; ein Timer laeuft auch waehrend Modellvorbereitung und Serverstart weiter. Bei umgeleiteter Ausgabe oder `--no-progress` erscheinen einfache Phasenmeldungen.
 
-Standardmaessig werden alle drei aktiven Backends geprueft: llama.cpp, Ollama und vLLM.
+Standardmaessig werden die drei etablierten Backends geprueft: llama.cpp, Ollama und vLLM.
 
-SGLang ist noch nicht auswaehlbar; der Adapter ist in [#167](https://github.com/Lautloserspieler/llm-server-benchmark/issues/167) geplant.
+SGLang ist jetzt als **Beta**-Backend auswaehlbar (`tools.backend: sglang`, [#205](https://github.com/Lautloserspieler/llm-server-benchmark/issues/205)); die Hardwarequalifikation auf echter GPU ([#206](https://github.com/Lautloserspieler/llm-server-benchmark/issues/206)) steht noch aus.
 
 Jedes Backend durchlaeuft Voraussetzungen, automatische Installation/Vorbereitung, Modellvorbereitung, Serverstart, Health-Check, kurze gestreamte Textgenerierung und Aufraeumen. Standardmaessig wird fuer llama.cpp und Ollama eine verfuegbare GPU verwendet; nur ohne passende GPU wird die CPU gewaehlt. vLLM braucht NVIDIA-GPU-Unterstuetzung in Docker. `--device gpu` verlangt GPU-Ausfuehrung; `--device cpu` waehlt CPU fuer llama.cpp/Ollama und ueberspringt vLLM. Die Ergebnistabelle zeigt das gewaehlte Geraet. Das ist ein Funktionscheck und liefert keine vergleichbaren Performancewerte. Der Test verwendet feste kleine Kontext-/Batch-Einstellungen; Chatformat und zusaetzliche Serverargumente aus der Benchmark-Konfiguration werden nicht uebernommen. `benchmark.yaml` bleibt unveraendert.
 

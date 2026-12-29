@@ -61,8 +61,8 @@ def test_unknown_backend_is_rejected(tmp_path: Path):
         backend_setup.ensure_backend("not-a-backend", tmp_path)
 
 
-def test_supported_backends_include_vllm_and_ollama():
-    assert backend_setup.SUPPORTED_BACKENDS == ("ollama", "vllm")
+def test_supported_backends_include_vllm_ollama_and_sglang():
+    assert backend_setup.SUPPORTED_BACKENDS == ("ollama", "sglang", "vllm")
 
 
 def test_state_file_path_follows_runtime_convention(tmp_path: Path):

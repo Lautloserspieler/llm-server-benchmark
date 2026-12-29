@@ -21,7 +21,7 @@ traceable benchmark results backed by evidence instead of isolated tokens/s numb
 | llama.cpp | ✅ complete | local binary (`llama-bench`/`llama-server`) | Reference backend |
 | vLLM | ✅ complete (1.6.0) | Docker container (`vllm/vllm-openai`) | Phase A |
 | Ollama | ✅ complete (1.6.5) | Docker container (`ollama/ollama`) | Phase 3, native `/api/generate`; local GGUF import through blob/create APIs |
-| SGLang | 📋 planned (#167) | Docker container (planned) | Beta planned for 1.8.0; full integration and stability validation planned for 1.9.0; no adapter yet |
+| SGLang | 🧪 Beta (#167, #205) | Docker container (`lmsysorg/sglang`) | Implemented & fake-server tested; hardware smoke (#206) and full stability validation (1.9.0) pending |
 
 “Complete” describes implementation, not unrestricted hardware qualification.
 The [v1.7.0 qualification record](docs/validation/v1.7.0-qualification.md)

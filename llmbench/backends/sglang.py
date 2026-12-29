@@ -1,17 +1,14 @@
-"""SGLang-Backend (Vorschau): der Server laeuft als Docker-Container.
+"""SGLang-Backend (Beta): der Server laeuft als Docker-Container.
 
-Stand dieses Moduls ist das Geruest aus #203: Lebenszyklus (Image, Start,
-Bereitschaft, Stopp, Log-Sicherung) und die Messung ueber den gemeinsamen
-OpenAI-kompatiblen HTTP-Pfad. Alle ``BackendCapabilities`` bleiben bewusst
-``False`` - Streaming, Telemetrie, Kontext-/OOM-Probe und der Hardware-Nachweis
-folgen in den naechsten Schritten (#204-#206). Das Backend ist deshalb weder in
-``config.VALID_BACKENDS`` noch in ``backend_setup.SUPPORTED_BACKENDS``
-eingetragen und nicht waehlbar.
+Implementiert Lebenszyklus (Image, Start, Bereitschaft, Stopp, Log-Sicherung),
+OpenAI-kompatibles Streaming mit Telemetrie und den generischen HTTP-Kontext-/
+OOM-Probe (mit Fake-HTTP-Server-Tests belegt). Die Hardware-Qualifikation auf
+echter GPU (#206) steht noch aus, weshalb das Backend ausdruecklich als Beta
+gekennzeichnet ist und ``kv_cache_observation`` vorerst ``False`` bleibt.
 
 Das Image ``lmsysorg/sglang`` hat keinen Server als Entrypoint (nur das
 NVIDIA-Startskript) und gibt keinen Port frei; Befehl und Port werden deshalb
-hier gesetzt. Die verwendeten Server-Flags stammen aus der SGLang-Dokumentation
-und sind noch nicht auf echter Hardware geprueft.
+hier gesetzt.
 """
 
 from __future__ import annotations
@@ -55,9 +52,18 @@ LAUNCH_COMMAND = ["python3", "-m", "sglang.launch_server"]
 class SglangBackend(BenchmarkBackend):
     """Startet SGLang als Container und misst ueber den OpenAI-kompatiblen Endpoint."""
 
-    # Bewusst leer: erst wenn eine Faehigkeit durch Tests und Hardware belegt ist,
-    # wird sie hier eingeschaltet (siehe Modul-Docstring).
-    capabilities = BackendCapabilities()
+    # Beta-Faehigkeiten (durch Unit- und Fake-HTTP-Server-Tests belegt).
+    # kv_cache_observation, quantization und multi_model bleiben False.
+    capabilities = BackendCapabilities(
+        endpoint=True,
+        streaming=True,
+        concurrency=True,
+        long_context=True,
+        kv_cache_observation=False,
+        oom_probe=True,
+        quantization=False,
+        multi_model=False,
+    )
 
     def __init__(
         self,

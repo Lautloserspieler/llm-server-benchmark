@@ -28,6 +28,13 @@ import httpx
 
 from .i18n import _
 from .monitor import ResourceMonitor, strip_samples
+from .token_calibration import (
+    REASON_NO_TOKENIZER,
+    TokenizerAdapter,
+    calibration_record,
+    resolve_tokenizer_from_config,
+    summarize_records,
+)
 from .utils import utc_now_iso, write_json
 
 # Unterstuetzte API-Dialekte.
@@ -296,21 +303,31 @@ async def one_completion_async(
     timeout = float(cfg.get("timeout_seconds", 600))
 
     started = time.perf_counter()
+    first_byte_at: float | None = None
+    first_token_at: float | None = None
+    last_token_at: float | None = None
     ttft: float | None = None
     token_count = 0
     content_chars = 0
     final_data: dict[str, Any] = {}
     usage: dict[str, Any] = {}
     error: str | None = None
+    aborted = False
+    collect_token_times = bool(cfg.get("collect_token_times", False))
+    token_times: list[float] | None = [] if collect_token_times else None
 
     try:
         async with client.stream(
             "POST", base_url.rstrip("/") + path, json=payload, timeout=timeout
         ) as resp:
+            first_byte_at = time.perf_counter()
             await _raise_for_status(resp)
             async for line in resp.aiter_lines():
                 if not line:
                     continue
+                now = time.perf_counter()
+                if first_byte_at is None:
+                    first_byte_at = now
                 text = line.strip()
                 if text.startswith("data:"):
                     text = text[5:].strip()
@@ -322,13 +339,21 @@ async def one_completion_async(
                     continue
 
                 tokens, content = _extract_delta(api_style, data)
-                if ttft is None and (tokens or content):
-                    ttft = time.perf_counter() - started
+                if tokens or content:
+                    if first_token_at is None:
+                        first_token_at = now
+                        ttft = now - started
+                    last_token_at = now
+                    if token_times is not None:
+                        token_times.append(now)
                 token_count += tokens
                 content_chars += len(content)
                 if data.get("usage"):
                     usage = data["usage"]
                 final_data = data
+    except asyncio.CancelledError:
+        aborted = True
+        error = "cancelled"
     except Exception as exc:
         error = str(exc)
 
@@ -361,9 +386,10 @@ async def one_completion_async(
             prompt_tokens = int(raw_prompt_tokens)
 
     duration = finished - started
-    return {
+    out: dict[str, Any] = {
         "request_id": request_id,
         "ok": error is None,
+        "aborted": aborted,
         "error": error,
         "duration_seconds": duration,
         "ttft_seconds": ttft,
@@ -374,7 +400,16 @@ async def one_completion_async(
         "request_tps": (token_count / duration) if duration > 0 and token_count else 0.0,
         "server_timings": timings,
         "usage": usage,
+        "sent_at": started,
+        "first_byte_at": first_byte_at,
+        "first_token_at": first_token_at,
+        "last_token_at": last_token_at,
+        "completed_at": finished if error is None else None,
+        "error_at": finished if error is not None else None,
     }
+    if token_times is not None:
+        out["token_times"] = token_times
+    return out
 
 
 
@@ -504,6 +539,8 @@ async def _run_prompt_kind(
     errors: list[str],
     report: Callable[[str], None],
     api_style: str = API_STYLE_OPENAI_COMPLETIONS,
+    tokenizer: TokenizerAdapter | None = None,
+    calibration_records: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     """Prompt-Verarbeitung: TTFT bei max_tokens=1 ist reine Prefill-Zeit."""
     rows: list[dict[str, Any]] = []
@@ -519,6 +556,15 @@ async def _run_prompt_kind(
             res = await _measure(client, base_url, prompt, cfg, request_id, api_style=api_style)
             request_id += 1
             details.append({"test": f"pp{n}", "repetition": rep, **_detail(res)})
+            if calibration_records is not None:
+                calibration_records.append(
+                    calibration_record(
+                        requested_tokens=int(n),
+                        consumed_tokens=res.get("prompt_tokens"),
+                        text=prompt,
+                        tokenizer=tokenizer,
+                    )
+                )
             if not res["ok"]:
                 errors.append(f"pp{n}: {res['error']}")
                 continue
@@ -619,6 +665,8 @@ async def _run_long_context_kind(
     errors: list[str],
     report: Callable[[str], None],
     api_style: str = API_STYLE_OPENAI_COMPLETIONS,
+    tokenizer: TokenizerAdapter | None = None,
+    calibration_records: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     """Kombinierter pp+tg-Durchsatz bei wachsender Kontexttiefe.
 
@@ -659,6 +707,15 @@ async def _run_long_context_kind(
             res = await _measure(client, base_url, prompt, cfg, request_id, api_style=api_style)
             request_id += 1
             details.append({"test": name, "repetition": rep, **_detail(res)})
+            if calibration_records is not None:
+                calibration_records.append(
+                    calibration_record(
+                        requested_tokens=depth + prompt_tokens,
+                        consumed_tokens=res.get("prompt_tokens"),
+                        text=prompt,
+                        tokenizer=tokenizer,
+                    )
+                )
             if not res["ok"]:
                 context_verified = False
                 errors.append(f"{name}: {res['error']}")
@@ -771,6 +828,10 @@ async def _run_http_bench_async(
                 on_progress(note, monitor.latest())
 
     rows: list[dict[str, Any]] = []
+    calibration_records: list[dict[str, Any]] = []
+    tokenizer, tokenizer_error = resolve_tokenizer_from_config(
+        bench_cfg, base_url=base_url, api_style=api_style, headers=headers
+    )
     fatal: str | None = None
     try:
         async with httpx.AsyncClient(headers=headers or {}) as client:
@@ -784,10 +845,25 @@ async def _run_http_bench_async(
                 )
                 if not warm["ok"]:
                     raise RuntimeError(f"Ollama-Warmup fehlgeschlagen: {warm['error']}")
-            rows = await runner(
-                client, base_url, bench_cfg, backend_name, reps, details, errors, report,
-                api_style=api_style,
-            )
+            if kind == "prompt":
+                rows = await _run_prompt_kind(
+                    client, base_url, bench_cfg, backend_name, reps, details, errors, report,
+                    api_style=api_style,
+                    tokenizer=tokenizer,
+                    calibration_records=calibration_records,
+                )
+            elif kind == "long_context":
+                rows = await _run_long_context_kind(
+                    client, base_url, bench_cfg, backend_name, reps, details, errors, report,
+                    api_style=api_style,
+                    tokenizer=tokenizer,
+                    calibration_records=calibration_records,
+                )
+            else:
+                rows = await _run_generation_kind(
+                    client, base_url, bench_cfg, backend_name, reps, details, errors, report,
+                    api_style=api_style,
+                )
     except Exception as exc:
         fatal = str(exc)
     finally:
@@ -835,6 +911,11 @@ async def _run_http_bench_async(
         "rows": rows,
         "telemetry": light,
     }
+    if calibration_records:
+        cal_summary = summarize_records(calibration_records)
+        if tokenizer is None:
+            cal_summary["reason"] = tokenizer_error or REASON_NO_TOKENIZER
+        result["token_calibration"] = cal_summary
     if errors:
         result["partial_errors"] = errors[:20]
     return result

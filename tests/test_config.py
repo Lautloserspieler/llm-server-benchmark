@@ -180,6 +180,7 @@ def test_backend_image_defaults_are_digest_pinned():
     images = (
         DEFAULT_CONFIG["tools"]["vllm_image"],
         DEFAULT_CONFIG["tools"]["ollama_image"],
+        DEFAULT_CONFIG["tools"]["sglang_image"],
     )
 
     for image in images:
@@ -188,13 +189,13 @@ def test_backend_image_defaults_are_digest_pinned():
 
 
 def test_validation_accepts_known_backends():
-    for name in ("llama_cpp", "vllm", "ollama"):
+    for name in ("llama_cpp", "vllm", "ollama", "sglang"):
         cfg = _valid_cfg(tools={"backend": name})
         assert validate_config(cfg) == [], name
 
 
 def test_validation_rejects_unknown_backend():
-    cfg = _valid_cfg(tools={"backend": "sglang"})
+    cfg = _valid_cfg(tools={"backend": "not-a-backend"})
     errors = validate_config(cfg)
     assert any("Ungueltiges Backend" in e for e in errors)
     assert any("tools.backend" in e for e in errors)

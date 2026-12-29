@@ -238,6 +238,8 @@ def test_huggingface_adapter_is_optional(monkeypatch, tmp_path):
 
 
 def test_huggingface_adapter_counts_with_a_local_file(monkeypatch, tmp_path):
+    import importlib.metadata
+
     _install_fake_tokenizers(monkeypatch, lambda text, special: len(text.split()) + (1 if special else 0))
     f = tmp_path / "tokenizer.json"
     f.write_text("{}")
@@ -246,7 +248,15 @@ def test_huggingface_adapter_counts_with_a_local_file(monkeypatch, tmp_path):
     assert tok.name == "tokenizers:tokenizer.json" and tok.version == "0.20" and tok.model_specific
     rec = calibration_record(requested_tokens=3, consumed_tokens=3, text="a b c", tokenizer=tok)
     assert rec["state"] == "exact"
-    # package version is looked up when not given
+
+    # package version is looked up when not given, and falls back to "unknown"
+    monkeypatch.setattr(importlib.metadata, "version", lambda _pkg: "9.9.9")
+    assert HuggingFaceTokenizer(f).version == "9.9.9"
+
+    def _missing(_pkg: str) -> str:
+        raise importlib.metadata.PackageNotFoundError("tokenizers")
+
+    monkeypatch.setattr(importlib.metadata, "version", _missing)
     assert HuggingFaceTokenizer(f).version == "unknown"
 
 
@@ -345,3 +355,37 @@ def test_summary_requires_every_repetition_to_be_exact():
     assert mixed["verified"] is False and mixed["states"] == {"exact": 1, "truncated": 1}
     assert summarize_records([]) == {"records": 0, "states": {}, "verified": False}
     assert summarize_records([{}])["states"] == {"unverified": 1}
+
+
+def test_resolve_tokenizer_from_config(monkeypatch, tmp_path):
+    assert tc.resolve_tokenizer_from_config({}) == (None, None)
+    assert tc.resolve_tokenizer_from_config({"tokenizer_path": "  "}) == (None, None)
+    assert tc.resolve_tokenizer_from_config({"tokenizer_path": "server"}) == (
+        None,
+        tc.REASON_TOKENIZER_UNAVAILABLE,
+    )
+    assert tc.resolve_tokenizer_from_config(
+        {"tokenizer_path": "server"},
+        base_url="http://127.0.0.1:8080",
+        api_style="openai_completions",
+    ) == (None, tc.REASON_TOKENIZER_UNAVAILABLE)
+
+    tok, err = tc.resolve_tokenizer_from_config(
+        {"tokenizer_path": "server"},
+        base_url="http://127.0.0.1:8080",
+        api_style="llama_cpp",
+    )
+    assert isinstance(tok, tc.LlamaServerTokenizer) and err is None
+
+    _install_fake_tokenizers(monkeypatch, lambda text, _special: len(text.split()))
+    missing_tok, missing_err = tc.resolve_tokenizer_from_config(
+        {"tokenizer_path": "missing.json", "_config_dir": str(tmp_path)}
+    )
+    assert missing_tok is None and missing_err == tc.REASON_TOKENIZER_UNAVAILABLE
+
+    tok_file = tmp_path / "tokenizer.json"
+    tok_file.write_text("{}", encoding="utf-8")
+    hf_tok, hf_err = tc.resolve_tokenizer_from_config(
+        {"tokenizer_path": "tokenizer.json", "_config_dir": str(tmp_path)}
+    )
+    assert isinstance(hf_tok, tc.HuggingFaceTokenizer) and hf_err is None

@@ -213,6 +213,38 @@ def _package_version(package: str) -> str:
         return "unknown"
 
 
+def resolve_tokenizer_from_config(
+    cfg: dict[str, Any],
+    *,
+    base_url: str | None = None,
+    api_style: str | None = None,
+    headers: dict[str, str] | None = None,
+) -> tuple[TokenizerAdapter | None, str | None]:
+    """Resolve an optional local or llama.cpp-server tokenizer from config.
+
+    Returns ``(adapter, error_reason)``. Never downloads anything and never
+    raises when a configured tokenizer is unavailable.
+    """
+    raw_path = cfg.get("tokenizer_path")
+    if not raw_path:
+        return None, None
+    spec = str(raw_path).strip()
+    if not spec:
+        return None, None
+    if spec.lower() in {"server", "llama_server", "/tokenize"}:
+        if not base_url or (api_style and api_style not in {"llama_cpp", "llama_cpp_chat"}):
+            return None, REASON_TOKENIZER_UNAVAILABLE
+        return LlamaServerTokenizer(base_url, headers=headers), None
+
+    path = Path(spec)
+    if not path.is_absolute() and cfg.get("_config_dir"):
+        path = Path(str(cfg["_config_dir"])) / path
+    try:
+        return HuggingFaceTokenizer(path), None
+    except TokenizerError as exc:
+        return None, exc.code
+
+
 # ------------------------------------------------------------------- records
 
 

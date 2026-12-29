@@ -31,15 +31,17 @@ BACKEND_DOWNLOAD_GIB: dict[str, float] = {
     "vllm": 10,
     # Ungefaehre Groesse des gepinnten Ollama-Images (plattformabhaengig).
     "ollama": 3.5,
+    "sglang": 12,
 }
 
 # Backends, deren Container immer mit --gpus starten (NVIDIA-only).
-NVIDIA_ONLY_BACKENDS = frozenset({"vllm"})
+NVIDIA_ONLY_BACKENDS = frozenset({"vllm", "sglang"})
 
 BACKEND_LABELS: dict[str, str] = {
     "llama_cpp": "llama.cpp",
     "vllm": "vLLM",
     "ollama": "Ollama",
+    "sglang": "SGLang (Beta)",
 }
 
 

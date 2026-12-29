@@ -32,9 +32,10 @@ VALID_FLASH_ATTENTION = {"auto", "on", "off", "0", "1"}
 
 # Unterstuetzte Mess-Backends. Ein Tippfehler soll sofort bei validate_config()
 # auffallen und nicht erst mitten im Lauf.
-VALID_BACKENDS = ("llama_cpp", "vllm", "ollama")
+VALID_BACKENDS = ("llama_cpp", "vllm", "ollama", "sglang")
 DEFAULT_VLLM_IMAGE = "vllm/vllm-openai:v0.32.0@sha256:befccf0e7e4089aa23926bb6f887a85c0d46c2a99e6de5c5ffdf5cb7957c5b34"
 DEFAULT_OLLAMA_IMAGE = "ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429"
+DEFAULT_SGLANG_IMAGE = "lmsysorg/sglang:v1.0.0@sha256:02dea624d027bf1ecd8bbab4638b7c8481f8bb90a882c5b187e609c6b7110c97"
 
 class ProjectConfig(BaseModel):
     name: str = "LLM Server Benchmark"
@@ -52,6 +53,7 @@ class ToolsConfig(BaseModel):
     backend: str = "llama_cpp"
     vllm_image: str = DEFAULT_VLLM_IMAGE
     ollama_image: str = DEFAULT_OLLAMA_IMAGE
+    sglang_image: str = DEFAULT_SGLANG_IMAGE
 
     @field_validator("backend")
     @classmethod
@@ -108,6 +110,16 @@ class QualityGateConfig(BaseModel):
     enabled: bool = True
     tests: list[QualityGateTestConfig] = Field(default_factory=list)
 
+VALID_ENDPOINT_LOAD_MODES = ("closed_loop", "constant_rate", "poisson", "trace_replay")
+
+
+class SloConfig(BaseModel):
+    ttft_s_max: float | None = Field(default=None, ge=0)
+    tpot_s_max: float | None = Field(default=None, ge=0)
+    e2e_s_max: float | None = Field(default=None, ge=0)
+    success_rate_min: float | None = Field(default=None, ge=0.0, le=1.0)
+
+
 class EndpointConfig(BaseModel):
     enabled: bool = False
     auto_start: bool = True
@@ -130,6 +142,20 @@ class EndpointConfig(BaseModel):
     )
     dataset_path: str | None = None
     chat_format: bool = False
+    load_mode: str = "closed_loop"
+    arrival_rates_rps: list[float] = Field(default_factory=list)
+    requests_per_rate: int | None = Field(default=None, ge=1)
+    max_concurrency: int | None = Field(default=None, ge=1)
+    max_queue: int = Field(default=0, ge=0)
+    saturation_lag_s: float = Field(default=0.05, ge=0)
+    trace_path: str | None = None
+    trace_tolerance_s: float = Field(default=0.05, ge=0)
+    trace_faults: dict[str, float] | None = None
+    slo: SloConfig | None = None
+    tokenizer_path: str | None = None
+    tokenizer_add_special: bool = False
+    allowed_special_overhead: int = Field(default=0, ge=0)
+    collect_token_times: bool = False
 
     @field_validator("concurrency")
     @classmethod
@@ -139,6 +165,31 @@ class EndpointConfig(BaseModel):
         if any(not isinstance(x, int) or x < 1 for x in v):
             raise ValueError("Alle concurrency-Werte muessen ganze Zahlen >= 1 sein")
         return v
+
+    @field_validator("load_mode")
+    @classmethod
+    def validate_load_mode(cls, v):
+        if v not in VALID_ENDPOINT_LOAD_MODES:
+            raise ValueError(
+                f"Ungueltiger endpoint.load_mode: {v!r}. Erlaubt: "
+                + ", ".join(VALID_ENDPOINT_LOAD_MODES)
+            )
+        return v
+
+    @field_validator("arrival_rates_rps")
+    @classmethod
+    def validate_arrival_rates(cls, v):
+        if any(isinstance(x, bool) or not isinstance(x, (int, float)) or x <= 0 for x in v):
+            raise ValueError("Alle arrival_rates_rps-Werte muessen Zahlen > 0 sein")
+        return [float(x) for x in v]
+
+    @model_validator(mode="after")
+    def validate_load_settings(self):
+        if self.load_mode in ("constant_rate", "poisson") and not self.arrival_rates_rps:
+            raise ValueError(f"endpoint.load_mode='{self.load_mode}' benoetigt arrival_rates_rps")
+        if self.load_mode == "trace_replay" and not self.trace_path:
+            raise ValueError("endpoint.load_mode='trace_replay' benoetigt trace_path")
+        return self
 
 class SoakConfig(BaseModel):
     # Startet einen CPU-Only- und einen GPU-Server gleichzeitig und haelt sie
@@ -257,6 +308,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "backend": "llama_cpp",
         "vllm_image": DEFAULT_VLLM_IMAGE,
         "ollama_image": DEFAULT_OLLAMA_IMAGE,
+        "sglang_image": DEFAULT_SGLANG_IMAGE,
     },
     "benchmark": {
         "repetitions": 5,

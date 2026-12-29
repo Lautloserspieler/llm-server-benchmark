@@ -205,7 +205,7 @@ def test_runtime_identity_rejects_unbounded_or_wrong_backend_values(backend: str
     assert identity not in str(caught.value)
 
 
-@pytest.mark.parametrize("backend", ["llama_cpp", "vllm", "ollama", "tgi"])
+@pytest.mark.parametrize("backend", ["llama_cpp", "vllm", "ollama", "sglang", "tgi"])
 @pytest.mark.parametrize("excluded", [set(), {"capabilities"}, {"hardware"}, {"hardware", "energy", "telemetry", "capabilities"}])
 def test_configuration_fingerprint_normalizes_integer_float_settings(backend: str, excluded: set[str]) -> None:
     source = native_source(backend)

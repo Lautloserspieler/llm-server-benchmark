@@ -393,3 +393,74 @@ def test_auth_headers_are_forwarded(monkeypatch, tmp_path: Path):
         _bench_cfg(repetitions=1, prompt_tokens=[512]), {}, "prompt", tmp_path,
     )
     assert seen_headers[-1] == "Bearer tok"
+
+
+@pytest.mark.usefixtures("mock_server")
+def test_one_completion_records_monotonic_timestamps_and_token_times():
+    import asyncio
+
+    async def _go():
+        async with httpx.AsyncClient() as client:
+            return await one_completion_async(
+                client,
+                "http://testserver",
+                "hallo",
+                {"max_tokens": 4, "collect_token_times": True},
+                0,
+                api_style=API_STYLE_OPENAI_COMPLETIONS,
+            )
+
+    res = asyncio.run(_go())
+    assert res["ok"] is True
+    assert res["aborted"] is False
+    assert res["sent_at"] <= res["first_byte_at"] <= res["first_token_at"] <= res["last_token_at"] <= res["completed_at"]
+    assert res["error_at"] is None
+    assert len(res["token_times"]) == 4
+
+
+@pytest.mark.usefixtures("mock_server")
+def test_prompt_bench_records_unverified_calibration_without_tokenizer(tmp_path: Path):
+    result = run_http_bench(
+        "http://testserver", {}, _bench_cfg(repetitions=1, prompt_tokens=[512]), {}, "prompt", tmp_path
+    )
+    cal = result["token_calibration"]
+    assert cal["records"] == 1
+    assert cal["verified"] is False
+    assert cal["reason"] == "no_tokenizer"
+
+
+@pytest.mark.usefixtures("mock_server")
+def test_prompt_bench_records_verified_calibration_with_local_tokenizer(
+    monkeypatch, tmp_path: Path
+):
+    import sys
+    import types
+
+    class _FakeEncoding:
+        def __init__(self, n: int):
+            self.ids = list(range(n))
+
+    class _FakeTokenizer:
+        @classmethod
+        def from_file(cls, _path):
+            return cls()
+
+        def encode(self, text, add_special_tokens=False):  # noqa: ARG002
+            return _FakeEncoding(max(1, len(text) // 4))
+
+    mod = types.ModuleType("tokenizers")
+    mod.Tokenizer = _FakeTokenizer
+    monkeypatch.setitem(sys.modules, "tokenizers", mod)
+    tok_file = tmp_path / "tokenizer.json"
+    tok_file.write_text("{}", encoding="utf-8")
+
+    cfg = _bench_cfg(
+        repetitions=1,
+        prompt_tokens=[512],
+        tokenizer_path=str(tok_file),
+    )
+    result = run_http_bench("http://testserver", {}, cfg, {}, "prompt", tmp_path)
+    cal = result["token_calibration"]
+    assert cal["records"] == 1
+    assert cal["verified"] is True
+    assert cal["states"] == {"exact": 1}

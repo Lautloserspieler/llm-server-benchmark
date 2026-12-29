@@ -383,6 +383,44 @@ def build_parser() -> argparse.ArgumentParser:
         "--ttft-concurrency", nargs="+", type=int, metavar="N",
         help=_("TTFT-Stufen fuer diesen Lauf, z. B. 1 2 4 (nur mit --stress)."),
     )
+    run.add_argument(
+        "--load-mode",
+        choices=["closed_loop", "constant_rate", "poisson", "trace_replay"],
+        default=None,
+        help=_("Lastprofil fuer den Endpoint-Test: closed_loop, constant_rate, poisson oder trace_replay."),
+    )
+    run.add_argument(
+        "--arrival-rates", nargs="+", type=float, metavar="RPS",
+        help=_("Ankunftsraten in Requests/s fuer constant_rate oder poisson."),
+    )
+    run.add_argument(
+        "--trace-path", default=None,
+        help=_("Pfad zu einer JSONL-Trace-Datei fuer --load-mode trace_replay."),
+    )
+    run.add_argument(
+        "--tokenizer-path", default=None,
+        help=_("Lokale tokenizer.json oder 'server' fuer llama.cpp /tokenize zur Token-Kalibrierung."),
+    )
+    run.add_argument(
+        "--slo-ttft-ms", type=float, default=None,
+        help=_("SLO-Grenze fuer TTFT in Millisekunden."),
+    )
+    run.add_argument(
+        "--slo-tpot-ms", type=float, default=None,
+        help=_("SLO-Grenze fuer TPOT in Millisekunden."),
+    )
+    run.add_argument(
+        "--slo-e2e-s", type=float, default=None,
+        help=_("SLO-Grenze fuer die Gesamtlatenz (E2E) in Sekunden."),
+    )
+    run.add_argument(
+        "--slo-success-rate", type=float, default=None,
+        help=_("SLO-Mindesterfolgsrate zwischen 0 und 1."),
+    )
+    run.add_argument(
+        "--seed", type=int, default=None,
+        help=_("Zufalls-Seed fuer reproduzierbare Lastprofile und Endpoint-Anfragen."),
+    )
 
     boot = sub.add_parser("bootstrap", help=_("Werkzeuge eintragen und GGUF-Modelle erkennen"))
     boot.add_argument("--config", default="benchmark.yaml")
@@ -595,6 +633,45 @@ def _run_stress_command(args: argparse.Namespace) -> int:
     return 2
 
 
+def _apply_run_endpoint_overrides(cfg: dict[str, Any], args: argparse.Namespace) -> None:
+    """Uebernimmt optionale CLI-Last-, SLO- und Kalibrierungs-Flags in cfg['endpoint']."""
+    ep = cfg.setdefault("endpoint", {})
+    load_triggered = False
+    if getattr(args, "load_mode", None) is not None:
+        ep["load_mode"] = args.load_mode
+        load_triggered = True
+    if getattr(args, "arrival_rates", None) is not None:
+        ep["arrival_rates_rps"] = [float(r) for r in args.arrival_rates]
+        load_triggered = True
+    if getattr(args, "trace_path", None) is not None:
+        ep["trace_path"] = args.trace_path
+        load_triggered = True
+    if getattr(args, "tokenizer_path", None) is not None:
+        ep["tokenizer_path"] = args.tokenizer_path
+        cfg.setdefault("benchmark", {})["tokenizer_path"] = args.tokenizer_path
+    if getattr(args, "seed", None) is not None:
+        ep["seed"] = args.seed
+        cfg.setdefault("benchmark", {})["seed"] = args.seed
+
+    slo_updates: dict[str, float] = {}
+    if getattr(args, "slo_ttft_ms", None) is not None:
+        slo_updates["ttft_s_max"] = float(args.slo_ttft_ms) / 1000.0
+    if getattr(args, "slo_tpot_ms", None) is not None:
+        slo_updates["tpot_s_max"] = float(args.slo_tpot_ms) / 1000.0
+    if getattr(args, "slo_e2e_s", None) is not None:
+        slo_updates["e2e_s_max"] = float(args.slo_e2e_s)
+    if getattr(args, "slo_success_rate", None) is not None:
+        slo_updates["success_rate_min"] = float(args.slo_success_rate)
+    if slo_updates:
+        ep_slo = dict(ep.get("slo") or {})
+        ep_slo.update(slo_updates)
+        ep["slo"] = ep_slo
+        load_triggered = True
+
+    if load_triggered and not getattr(args, "skip_endpoint", False):
+        ep["enabled"] = True
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
@@ -780,8 +857,10 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd in {"doctor", "run"}:
         cfg = load_config(args.config)
-        if args.cmd == "run" and args.duration:
-            cfg = apply_duration_preset(cfg, args.duration)
+        if args.cmd == "run":
+            if args.duration:
+                cfg = apply_duration_preset(cfg, args.duration)
+            _apply_run_endpoint_overrides(cfg, args)
 
         errors = validate_config(cfg)
         if errors:

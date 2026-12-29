@@ -67,7 +67,7 @@ def build_context_capability(result: dict[str, Any]) -> dict[str, Any]:
         # Older HTTP rows without that evidence cannot verify a target depth.
         verified = row.get("context_verified")
         # Historical TGI results retain their HTTP context semantics.
-        http_row = row.get("backend") in {"vllm", "ollama", "tgi", "endpoint"}
+        http_row = row.get("backend") in {"vllm", "ollama", "sglang", "tgi", "endpoint"}
         complete = avg_ts is not None and (verified is True or (verified is None and not http_row))
         if n_prompt > 0 and complete:
             seen.add("prompt")

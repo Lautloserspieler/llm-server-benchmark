@@ -23,7 +23,7 @@ Beweismaterial belegte Ergebnisse statt bloßer Tokens/s-Zahlen.
 | llama.cpp | ✅ fertig | lokales Binary (`llama-bench`/`llama-server`) | Referenz-Backend |
 | vLLM | ✅ fertig (1.6.0) | Docker-Container (`vllm/vllm-openai`) | Phase A |
 | Ollama | ✅ fertig (1.6.5) | Docker-Container (`ollama/ollama`) | Phase 3, native `/api/generate`-API; lokaler GGUF-Import über Blob/Create-APIs |
-| SGLang | 📋 geplant (#167) | Docker-Container (geplant) | Beta fuer 1.8.0; vollstaendige Integration und Stabilitaetsvalidierung fuer 1.9.0 geplant; noch kein Adapter |
+| SGLang | 🧪 Beta (#167, #205) | Docker-Container (`lmsysorg/sglang`) | Implementiert & per Fake-Server getestet; Hardwarequalifikation (#206) und vollstaendige Stabilitaetsvalidierung (1.9.0) offen |
 
 „Fertig“ bezeichnet die Implementierung, keine pauschale Hardwarefreigabe.
 Der [v1.7.0-Qualifikationsstand](docs/validation/v1.7.0-qualification.md)

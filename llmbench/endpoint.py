@@ -9,7 +9,7 @@ import re
 import statistics
 import subprocess
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -20,12 +20,23 @@ from .config import normalize_flash_attention
 from .http_bench import (
     API_STYLE_LLAMA_CPP,
     API_STYLE_LLAMA_CPP_CHAT,
+    build_filler_prompt,
     one_completion_async,
     sanity_completion_async,
 )
+from .load_scheduler import MonotonicClock, build_plan, run_plan
 from .monitor import ResourceMonitor, strip_samples
 from .i18n import _
 from .llama_flags import load_flags, no_op_offload_flags
+from .request_metrics import RequestTrace, SloProfile, summarize as summarize_request_metrics
+from .token_calibration import (
+    REASON_NO_TOKENIZER,
+    TokenizerAdapter,
+    calibration_record,
+    resolve_tokenizer_from_config,
+    summarize_records,
+)
+from .trace_replay import FaultPlan, TraceEntry, build_manifest, inject_faults, iter_trace, replay as replay_trace
 from .utils import (
     auth_headers,
     format_exit_code,
@@ -36,6 +47,8 @@ from .utils import (
     utc_now_iso,
     write_json,
 )
+
+MAX_IN_MEMORY_TRACES = 5000
 
 
 def percentile(values: list[float], p: float) -> float | None:
@@ -344,6 +357,155 @@ async def _one_completion_async(
     )
 
 
+def slo_from_config(cfg: dict[str, Any]) -> SloProfile:
+    raw = cfg.get("slo")
+    if not isinstance(raw, dict):
+        return SloProfile()
+    return SloProfile(
+        ttft_s_max=raw.get("ttft_s_max"),
+        tpot_s_max=raw.get("tpot_s_max"),
+        e2e_s_max=raw.get("e2e_s_max"),
+        success_rate_min=raw.get("success_rate_min"),
+    )
+
+
+class _CachedTokenizer:
+    """Bounded per-run cache around a TokenizerAdapter for repeated prompts."""
+
+    def __init__(self, inner: TokenizerAdapter, max_entries: int = 512) -> None:
+        self._inner = inner
+        self._max_entries = max_entries
+        self.name = inner.name
+        self.version = inner.version
+        self.model_specific = inner.model_specific
+        self._cache: dict[tuple[str, bool], int] = {}
+
+    def count(self, text: str, add_special: bool = False) -> int:
+        key = (text, add_special)
+        if key in self._cache:
+            return self._cache[key]
+        value = self._inner.count(text, add_special)
+        if len(self._cache) < self._max_entries:
+            self._cache[key] = value
+        return value
+
+
+def _extract_prompt_and_requested(item: Any) -> tuple[Any, str | None, int | None]:
+    if isinstance(item, dict):
+        if "prompt" in item:
+            req = item.get("input_tokens", item.get("requested_tokens"))
+            req_int = int(req) if isinstance(req, int) and not isinstance(req, bool) else None
+            return item["prompt"], str(item["prompt"]), req_int
+        if "messages" in item:
+            req = item.get("input_tokens", item.get("requested_tokens"))
+            req_int = int(req) if isinstance(req, int) and not isinstance(req, bool) else None
+            return item["messages"], None, req_int
+    if isinstance(item, str):
+        return item, item, None
+    return item, None, None
+
+
+def _trace_from_result(
+    request_id: str,
+    res: dict[str, Any],
+    *,
+    scheduled_at: float | None = None,
+    warmup: bool = False,
+) -> RequestTrace:
+    raw_tokens = res.get("output_tokens")
+    output_tokens = (
+        int(raw_tokens)
+        if res.get("ok") and isinstance(raw_tokens, int) and not isinstance(raw_tokens, bool) and raw_tokens >= 0
+        else None
+    )
+    raw_times = res.get("token_times")
+    token_times = tuple(float(t) for t in raw_times) if isinstance(raw_times, list) and raw_times else None
+    return RequestTrace(
+        request_id=request_id,
+        scheduled_at=scheduled_at,
+        sent_at=res.get("sent_at"),
+        first_byte_at=res.get("first_byte_at"),
+        first_token_at=res.get("first_token_at"),
+        last_token_at=res.get("last_token_at"),
+        completed_at=res.get("completed_at"),
+        error_at=res.get("error_at"),
+        output_tokens=output_tokens,
+        token_times=token_times,
+        success=bool(res.get("ok")),
+        aborted=bool(res.get("aborted", False)),
+        attempt=1,
+        warmup=warmup,
+    )
+
+
+def _summarize_calibration(
+    records: list[dict[str, Any]],
+    tokenizer: TokenizerAdapter | None,
+    tokenizer_error: str | None,
+) -> dict[str, Any]:
+    summary = summarize_records(records)
+    if tokenizer is not None:
+        summary["tokenizer"] = {
+            "name": tokenizer.name,
+            "version": tokenizer.version,
+            "model_specific": tokenizer.model_specific,
+        }
+    else:
+        summary["tokenizer"] = None
+        summary["reason"] = tokenizer_error or REASON_NO_TOKENIZER
+    if records:
+        summary["sample_record"] = records[0]
+    return summary
+
+
+def _build_level_summary(
+    *,
+    concurrency: int,
+    requests_n: int,
+    dispatched_results: list[dict[str, Any]],
+    missed_arrivals: int,
+    wall: float,
+    traces: list[RequestTrace],
+    slo: SloProfile,
+    scheduling: dict[str, Any],
+    calibration: dict[str, Any],
+    rate_rps: float | None = None,
+) -> dict[str, Any]:
+    ok = [x for x in dispatched_results if x.get("ok")]
+    failed_count = len(dispatched_results) - len(ok)
+    total_tokens = sum(int(x.get("output_tokens") or 0) for x in ok)
+    ttfts = [float(x["ttft_seconds"]) for x in ok if x.get("ttft_seconds") is not None]
+    request_tps = [float(x["request_tps"]) for x in ok if x.get("request_tps") is not None]
+    short = [x for x in ok if int(x.get("output_tokens") or 0) < int(x.get("requested_tokens") or 0)]
+
+    level: dict[str, Any] = {
+        "concurrency": concurrency,
+        "requests": requests_n,
+        "successful": len(ok),
+        "failed": failed_count,
+        "missed_arrivals": missed_arrivals,
+        "wall_seconds": wall,
+        "total_output_tokens": total_tokens,
+        "system_tps": (total_tokens / wall) if wall > 0 else 0.0,
+        "avg_interactivity_tps": statistics.fmean(request_tps) if request_tps else None,
+        "ttft_p50_seconds": percentile(ttfts, 0.50),
+        "ttft_p95_seconds": percentile(ttfts, 0.95),
+        "short_responses": len(short),
+        "request_metrics": summarize_request_metrics(traces, slo, window_s=wall),
+        "scheduling": scheduling,
+        "token_calibration": calibration,
+        "request_details": dispatched_results,
+    }
+    if rate_rps is not None:
+        level["rate_rps"] = rate_rps
+    if short:
+        level["note"] = (
+            f"{len(short)} von {len(ok)} Antworten waren kuerzer als angefordert. "
+            "Ohne ignore_eos sind die Tokenzahlen zwischen Laeufen nicht vergleichbar."
+        )
+    return level
+
+
 async def _run_level_async(
     base_url: str,
     cfg: dict[str, Any],
@@ -351,16 +513,17 @@ async def _run_level_async(
     count: int,
     datasets: list[Any] | None = None,
 ) -> list[dict[str, Any]]:
-    semaphore = asyncio.Semaphore(concurrency)
+    rng = random.Random(cfg.get("seed"))
+    plan = build_plan("closed_loop", count, concurrency=concurrency, seed=cfg.get("seed"))
     async with httpx.AsyncClient(headers=auth_headers(cfg)) as client:
 
-        async def wrapped_task(i: int) -> dict[str, Any]:
-            item = random.choice(datasets) if datasets else str(cfg["prompt"])
-            async with semaphore:
-                return await _one_completion_async(client, base_url, item, cfg, i)
+        async def _send(index: int, _scheduled_at: float | None) -> dict[str, Any]:
+            item = rng.choice(datasets) if datasets else str(cfg["prompt"])
+            payload_item, _text, _req = _extract_prompt_and_requested(item)
+            return await _one_completion_async(client, base_url, payload_item, cfg, index)
 
-        tasks = [wrapped_task(i) for i in range(count)]
-        return await asyncio.gather(*tasks)
+        schedule_result = await run_plan(plan, _send)
+    return [a.result for a in schedule_result.arrivals if isinstance(a.result, dict)]
 
 
 async def _run_endpoint_load_async(
@@ -371,9 +534,20 @@ async def _run_endpoint_load_async(
     target_pid: int | None = None,
     target_pids: list[int] | None = None,
 ) -> dict[str, Any]:
-    levels = [int(x) for x in cfg["concurrency"]]
+    load_mode = str(cfg.get("load_mode") or "closed_loop")
+    levels_cfg = [int(x) for x in cfg["concurrency"]]
     warmup_n = int(cfg.get("warmup_requests", 0) or 0)
     warmup_info: dict[str, Any] = {"requests": warmup_n}
+    slo = slo_from_config(cfg)
+    raw_tokenizer, tokenizer_error = resolve_tokenizer_from_config(
+        cfg,
+        base_url=base_url,
+        api_style=api_style_for(cfg),
+        headers=auth_headers(cfg),
+    )
+    tokenizer = _CachedTokenizer(raw_tokenizer) if raw_tokenizer is not None else None
+    add_special = bool(cfg.get("tokenizer_add_special", False))
+    allowed_overhead = int(cfg.get("allowed_special_overhead", 0) or 0)
 
     datasets = None
     if cfg.get("dataset_path"):
@@ -390,9 +564,14 @@ async def _run_endpoint_load_async(
                 f"Fehler beim Laden des Datensatzes {cfg['dataset_path']}: {e}"
             ) from e
 
+    warmup_traces: list[RequestTrace] = []
     if warmup_n > 0:
         w_started = time.perf_counter()
         w_results = await _run_level_async(base_url, cfg, 1, warmup_n, datasets=datasets)
+        warmup_traces = [
+            _trace_from_result(f"warmup-{idx}", item, warmup=True)
+            for idx, item in enumerate(w_results)
+        ]
         warmup_info.update({
             "duration_seconds": time.perf_counter() - w_started,
             "successful": sum(1 for x in w_results if x["ok"]),
@@ -408,47 +587,327 @@ async def _run_endpoint_load_async(
         monitor.set_target_pids(list(dict.fromkeys(owned_pids)))
 
     all_levels: list[dict[str, Any]] = []
+    measured_traces: list[RequestTrace] = []
+    all_calibrations: list[dict[str, Any]] = []
+    traces_truncated = False
+    trace_replay_info: dict[str, Any] | None = None
+    measured_wall_total = 0.0
     total_started = time.perf_counter()
-    for concurrency in levels:
-        requests_n = max(int(cfg["requests_per_level"]), concurrency)
-        level_started = time.perf_counter()
-        results = await _run_level_async(base_url, cfg, concurrency, requests_n, datasets=datasets)
-        wall = time.perf_counter() - level_started
+    rng = random.Random(cfg.get("seed"))
 
-        ok = [x for x in results if x["ok"]]
-        total_tokens = sum(int(x["output_tokens"]) for x in ok)
-        ttfts = [float(x["ttft_seconds"]) for x in ok if x["ttft_seconds"] is not None]
-        request_tps = [float(x["request_tps"]) for x in ok if x["request_tps"] is not None]
-        short = [x for x in ok if int(x["output_tokens"]) < int(x["requested_tokens"])]
+    def _record_calibration(req_tokens: int | None, prompt_text: str | None, consumed: Any) -> dict[str, Any]:
+        return calibration_record(
+            requested_tokens=req_tokens,
+            consumed_tokens=consumed,
+            text=prompt_text,
+            tokenizer=tokenizer,
+            allowed_overhead=allowed_overhead,
+            add_special=add_special,
+        )
 
-        level: dict[str, Any] = {
-            "concurrency": concurrency,
-            "requests": requests_n,
-            "successful": len(ok),
-            "failed": requests_n - len(ok),
-            "wall_seconds": wall,
-            "total_output_tokens": total_tokens,
-            "system_tps": (total_tokens / wall) if wall > 0 else 0.0,
-            "avg_interactivity_tps": statistics.fmean(request_tps) if request_tps else None,
-            "ttft_p50_seconds": percentile(ttfts, 0.50),
-            "ttft_p95_seconds": percentile(ttfts, 0.95),
-            "short_responses": len(short),
-            "request_details": results,
-        }
-        if short:
-            level["note"] = (
-                f"{len(short)} von {len(ok)} Antworten waren kuerzer als angefordert. "
-                "Ohne ignore_eos sind die Tokenzahlen zwischen Laeufen nicht vergleichbar."
+    def _make_sender(
+        client: httpx.AsyncClient,
+        prompts_by_index: dict[int, tuple[str | None, int | None]],
+    ):
+        async def _send(index: int, _scheduled_at: float | None) -> dict[str, Any]:
+            item = rng.choice(datasets) if datasets else str(cfg["prompt"])
+            payload_item, prompt_text, req_tokens = _extract_prompt_and_requested(item)
+            prompts_by_index[index] = (prompt_text, req_tokens)
+            return await _one_completion_async(client, base_url, payload_item, cfg, index)
+
+        return _send
+
+    if load_mode == "closed_loop":
+        for concurrency in levels_cfg:
+            requests_n = max(int(cfg["requests_per_level"]), concurrency)
+            plan = build_plan("closed_loop", requests_n, concurrency=concurrency, seed=cfg.get("seed"))
+            prompts_by_index: dict[int, tuple[str | None, int | None]] = {}
+            async with httpx.AsyncClient(headers=auth_headers(cfg)) as client:
+                level_started = time.perf_counter()
+                schedule_result = await run_plan(plan, _make_sender(client, prompts_by_index))
+                wall = time.perf_counter() - level_started
+
+            measured_wall_total += wall
+            dispatched: list[dict[str, Any]] = []
+            level_traces: list[RequestTrace] = []
+            level_cals: list[dict[str, Any]] = []
+            for arrival in schedule_result.arrivals:
+                res = arrival.result if isinstance(arrival.result, dict) else {
+                    "request_id": arrival.index,
+                    "ok": False,
+                    "aborted": False,
+                    "error": arrival.error or arrival.status,
+                    "duration_seconds": 0.0,
+                    "ttft_seconds": None,
+                    "output_tokens": 0,
+                    "requested_tokens": int(cfg.get("max_tokens", 0)),
+                    "prompt_tokens": None,
+                    "output_chars": 0,
+                    "request_tps": 0.0,
+                    "server_timings": {},
+                    "usage": {},
+                }
+                dispatched.append(res)
+                level_traces.append(_trace_from_result(f"c{concurrency}-{arrival.index}", res))
+                p_text, req_tok = prompts_by_index.get(arrival.index, (None, None))
+                level_cals.append(_record_calibration(req_tok, p_text, res.get("prompt_tokens")))
+
+            measured_traces.extend(level_traces)
+            all_calibrations.extend(level_cals)
+            all_levels.append(
+                _build_level_summary(
+                    concurrency=concurrency,
+                    requests_n=requests_n,
+                    dispatched_results=dispatched,
+                    missed_arrivals=schedule_result.missed,
+                    wall=wall,
+                    traces=level_traces,
+                    slo=slo,
+                    scheduling=schedule_result.summary(),
+                    calibration=_summarize_calibration(level_cals, tokenizer, tokenizer_error),
+                )
             )
-        all_levels.append(level)
-        await asyncio.sleep(1)
+            await asyncio.sleep(1)
+
+    elif load_mode in ("constant_rate", "poisson"):
+        rates = [float(r) for r in (cfg.get("arrival_rates_rps") or [])]
+        requests_n = int(cfg.get("requests_per_rate") or cfg.get("requests_per_level") or 8)
+        max_conc = int(cfg.get("max_concurrency") or cfg.get("parallel_slots") or max(levels_cfg))
+        max_queue = int(cfg.get("max_queue", 0) or 0)
+        saturation_lag_s = float(cfg.get("saturation_lag_s", 0.05))
+        seed = int(cfg.get("seed", 42)) if cfg.get("seed") is not None else 42
+
+        for rate_rps in rates:
+            plan = build_plan(load_mode, requests_n, rate_rps=rate_rps, seed=seed)
+            prompts_by_index = {}
+            async with httpx.AsyncClient(headers=auth_headers(cfg)) as client:
+                run_clock = MonotonicClock()
+                run_origin = run_clock.now()
+                level_started = time.perf_counter()
+                schedule_result = await run_plan(
+                    plan,
+                    _make_sender(client, prompts_by_index),
+                    clock=run_clock,
+                    max_concurrency=max_conc,
+                    max_queue=max_queue,
+                    saturation_lag_s=saturation_lag_s,
+                )
+                wall = time.perf_counter() - level_started
+
+            measured_wall_total += wall
+            dispatched = []
+            level_traces = []
+            level_cals = []
+            for arrival in schedule_result.arrivals:
+                if arrival.status == "missed":
+                    # Generator overload must not be miscounted as an engine failure.
+                    continue
+                res = arrival.result if isinstance(arrival.result, dict) else {
+                    "request_id": arrival.index,
+                    "ok": False,
+                    "aborted": False,
+                    "error": arrival.error or arrival.status,
+                    "duration_seconds": 0.0,
+                    "ttft_seconds": None,
+                    "output_tokens": 0,
+                    "requested_tokens": int(cfg.get("max_tokens", 0)),
+                    "prompt_tokens": None,
+                    "output_chars": 0,
+                    "request_tps": 0.0,
+                    "server_timings": {},
+                    "usage": {},
+                }
+                dispatched.append(res)
+                scheduled_abs = (run_origin + arrival.scheduled_at) if arrival.scheduled_at is not None else None
+                level_traces.append(
+                    _trace_from_result(f"r{rate_rps}-{arrival.index}", res, scheduled_at=scheduled_abs)
+                )
+                p_text, req_tok = prompts_by_index.get(arrival.index, (None, None))
+                level_cals.append(_record_calibration(req_tok, p_text, res.get("prompt_tokens")))
+
+            measured_traces.extend(level_traces)
+            all_calibrations.extend(level_cals)
+            all_levels.append(
+                _build_level_summary(
+                    concurrency=max_conc,
+                    requests_n=requests_n,
+                    dispatched_results=dispatched,
+                    missed_arrivals=schedule_result.missed,
+                    wall=wall,
+                    traces=level_traces,
+                    slo=slo,
+                    scheduling=schedule_result.summary(),
+                    calibration=_summarize_calibration(level_cals, tokenizer, tokenizer_error),
+                    rate_rps=rate_rps,
+                )
+            )
+            await asyncio.sleep(1)
+
+    elif load_mode == "trace_replay":
+        raw_trace_path = str(cfg.get("trace_path") or "")
+        trace_path = Path(raw_trace_path)
+        if not trace_path.is_absolute() and cfg.get("_config_dir"):
+            trace_path = Path(str(cfg["_config_dir"])) / trace_path
+        manifest = build_manifest(trace_path)
+        max_conc = int(cfg.get("max_concurrency") or cfg.get("parallel_slots") or max(levels_cfg))
+        max_queue = int(cfg.get("max_queue", 0) or 0)
+        tolerance_s = float(cfg.get("trace_tolerance_s", 0.05))
+        request_timeout_s = float(cfg.get("timeout_seconds", 600))
+
+        dispatched = []
+        level_traces = []
+        level_cals = []
+        replay_clock = MonotonicClock()
+        replay_origin = replay_clock.now()
+        results_by_index: dict[int, tuple[dict[str, Any], str | None, int | None]] = {}
+
+        def _on_replay_result(rr) -> None:
+            nonlocal traces_truncated
+            stored = results_by_index.pop(rr.entry.index, None)
+            if rr.outcome == "missed":
+                return
+            if stored is None:
+                res = {
+                    "request_id": rr.entry.index,
+                    "ok": False,
+                    "aborted": rr.outcome == "cancelled",
+                    "error": rr.detail or rr.outcome,
+                    "duration_seconds": (
+                        (rr.finished_at - rr.sent_at)
+                        if rr.finished_at is not None and rr.sent_at is not None
+                        else 0.0
+                    ),
+                    "ttft_seconds": None,
+                    "output_tokens": 0,
+                    "requested_tokens": int(rr.entry.output_tokens or cfg.get("max_tokens", 0)),
+                    "prompt_tokens": None,
+                    "output_chars": 0,
+                    "request_tps": 0.0,
+                    "server_timings": {},
+                    "usage": {},
+                    "sent_at": (replay_origin + rr.sent_at) if rr.sent_at is not None else None,
+                    "completed_at": None,
+                    "error_at": (replay_origin + rr.finished_at) if rr.finished_at is not None else None,
+                }
+                p_text, req_tok = None, rr.entry.input_tokens
+            else:
+                res, p_text, req_tok = stored
+                if rr.outcome != "completed":
+                    res = dict(res)
+                    res["ok"] = False
+                    res["aborted"] = rr.outcome == "cancelled"
+                    res["error"] = rr.detail or rr.outcome
+                    res["completed_at"] = None
+                    res["error_at"] = (replay_origin + rr.finished_at) if rr.finished_at is not None else None
+
+            if len(dispatched) < MAX_IN_MEMORY_TRACES:
+                dispatched.append(res)
+                level_traces.append(
+                    _trace_from_result(
+                        rr.entry.request_id or str(rr.entry.index),
+                        res,
+                        scheduled_at=replay_origin + rr.entry.offset_s,
+                    )
+                )
+                level_cals.append(_record_calibration(req_tok, p_text, res.get("prompt_tokens")))
+            else:
+                traces_truncated = True
+
+        async with httpx.AsyncClient(headers=auth_headers(cfg)) as client:
+
+            async def _send_trace_entry(entry: TraceEntry) -> dict[str, Any]:
+                req_cfg = dict(cfg)
+                if entry.output_tokens is not None:
+                    req_cfg["max_tokens"] = int(entry.output_tokens)
+                prompt_text: str | None
+                if entry.input_tokens is not None:
+                    prompt_text = build_filler_prompt(int(entry.input_tokens), f"[trace#{entry.index}]")
+                    payload_item: Any = prompt_text
+                else:
+                    item = rng.choice(datasets) if datasets else str(cfg["prompt"])
+                    payload_item, prompt_text, _req = _extract_prompt_and_requested(item)
+                res = await _one_completion_async(client, base_url, payload_item, req_cfg, entry.index)
+                if not res.get("ok"):
+                    results_by_index[entry.index] = (res, prompt_text, entry.input_tokens)
+                    raise RuntimeError(str(res.get("error") or "request failed"))
+                results_by_index[entry.index] = (res, prompt_text, entry.input_tokens)
+                return res
+
+            send_fn: Callable[[TraceEntry], Awaitable[Any]] = _send_trace_entry
+            if isinstance(cfg.get("trace_faults"), dict) and cfg["trace_faults"]:
+                fault_plan = FaultPlan(seed=int(cfg.get("seed", 42)), rates=cfg["trace_faults"])
+                send_fn = inject_faults(_send_trace_entry, fault_plan, replay_clock)
+
+            level_started = time.perf_counter()
+            stats = await replay_trace(
+                iter_trace(trace_path),
+                send_fn,
+                clock=replay_clock,
+                max_concurrency=max_conc,
+                max_queue=max_queue,
+                request_timeout_s=request_timeout_s,
+                tolerance_s=tolerance_s,
+                on_result=_on_replay_result,
+                provenance={"manifest": manifest},
+            )
+            wall = time.perf_counter() - level_started
+
+        measured_wall_total += wall
+        measured_traces.extend(level_traces)
+        all_calibrations.extend(level_cals)
+        replay_summary = stats.summary()
+        trace_replay_info = {"manifest": manifest, "stats": replay_summary}
+        all_levels.append(
+            _build_level_summary(
+                concurrency=max_conc,
+                requests_n=stats.scheduled,
+                dispatched_results=dispatched,
+                missed_arrivals=stats.missed,
+                wall=wall,
+                traces=level_traces,
+                slo=slo,
+                scheduling=replay_summary,
+                calibration=_summarize_calibration(level_cals, tokenizer, tokenizer_error),
+            )
+        )
 
     telemetry = monitor.stop()
-    result = {
+    overall_metrics = summarize_request_metrics(
+        [*warmup_traces, *measured_traces],
+        slo,
+        window_s=measured_wall_total,
+    )
+    if traces_truncated:
+        overall_metrics["traces_truncated"] = True
+
+    overall_scheduling = {
+        "load_mode": load_mode,
+        "seed": cfg.get("seed"),
+        "missed_arrivals": sum(int(lv.get("missed_arrivals", 0)) for lv in all_levels),
+        "generator_saturated": any(
+            bool((lv.get("scheduling") or {}).get("generator_saturated")) for lv in all_levels
+        ),
+        "saturation_reasons": sorted({
+            reason
+            for lv in all_levels
+            for reason in ((lv.get("scheduling") or {}).get("saturation_reasons") or [])
+        }),
+        "max_dispatch_lag_s": max(
+            (float((lv.get("scheduling") or {}).get("max_dispatch_lag_s", 0.0)) for lv in all_levels),
+            default=0.0,
+        ),
+        "max_queue_wait_s": max(
+            (float((lv.get("scheduling") or {}).get("max_queue_wait_s", 0.0)) for lv in all_levels),
+            default=0.0,
+        ),
+    }
+
+    result: dict[str, Any] = {
         "status": "ok",
         "started_at": utc_now_iso(),
         "duration_seconds": time.perf_counter() - total_started,
         "base_url": base_url,
+        "load_mode": load_mode,
         "warmup": warmup_info,
         "settings": {
             "max_tokens": cfg.get("max_tokens"),
@@ -458,10 +917,20 @@ async def _run_endpoint_load_async(
             "requests_per_level": cfg.get("requests_per_level"),
             "context_size": cfg.get("context_size"),
             "parallel_slots": cfg.get("parallel_slots"),
+            "load_mode": load_mode,
+            "arrival_rates_rps": cfg.get("arrival_rates_rps"),
+            "slo": slo.as_dict(),
+            "tokenizer_path": cfg.get("tokenizer_path"),
         },
         "levels": all_levels,
+        "request_metrics": overall_metrics,
+        "scheduling": overall_scheduling,
+        "token_calibration": _summarize_calibration(all_calibrations, tokenizer, tokenizer_error),
         "telemetry": telemetry,
     }
+    if trace_replay_info is not None:
+        result["trace_replay"] = trace_replay_info
+
     write_json(out_dir / "endpoint_load.json", result)
 
     light = dict(result)

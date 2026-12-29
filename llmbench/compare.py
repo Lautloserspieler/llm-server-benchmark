@@ -220,6 +220,7 @@ def check_consistency(summaries: list[dict[str, Any]]) -> list[dict[str, str]]:
         record for summary in summaries for record in _efficiency_records(summary)
     ]
     issues.extend(_efficiency_consistency_issues(efficiency_records))
+    issues.extend(_endpoint_consistency_issues(summaries))
     return issues
 
 
@@ -290,6 +291,103 @@ def _records(summary: dict[str, Any]) -> list[dict[str, Any]]:
     return out
 
 
+def _endpoint_signature(summary: dict[str, Any]) -> list[tuple[Any, ...]]:
+    sigs: list[tuple[Any, ...]] = []
+    for m in summary.get("models", []):
+        ep = m.get("endpoint") or {}
+        if ep.get("status") != "ok":
+            continue
+        settings = ep.get("settings") or {}
+        load_mode = ep.get("load_mode") or settings.get("load_mode") or "closed_loop"
+        slo = settings.get("slo") or (ep.get("request_metrics") or {}).get("slo")
+        cal = ep.get("token_calibration") or {}
+        tok = cal.get("tokenizer") or {}
+        tok_sig = (bool(cal.get("verified")), tok.get("name"), tok.get("version")) if cal.get("records") else None
+        rates = tuple(settings.get("arrival_rates_rps") or ())
+        sigs.append((
+            str(m.get("model", {}).get("name") or ""),
+            load_mode,
+            rates,
+            json.dumps(slo, sort_keys=True) if slo else None,
+            tok_sig,
+        ))
+    return sigs
+
+
+def _endpoint_consistency_issues(summaries: list[dict[str, Any]]) -> list[dict[str, str]]:
+    issues: list[dict[str, str]] = []
+    per_server: dict[str, list[dict[str, Any]]] = {}
+    for summary in summaries:
+        srv = _server(summary)
+        for m in summary.get("models", []):
+            ep = m.get("endpoint") or {}
+            if ep.get("status") == "ok":
+                per_server.setdefault(srv, []).append({"model": m.get("model", {}).get("name"), "ep": ep})
+
+    for srv, items in per_server.items():
+        if any((item["ep"].get("scheduling") or {}).get("generator_saturated") for item in items):
+            issues.append({
+                "level": "warning",
+                "topic": f"Endpoint-Lastgenerator ({srv})",
+                "message": (
+                    "Der Lastgenerator war gesaettigt (verpasste Ankuenfte, Warteschlange oder "
+                    "Dispatcher-Lag). Messwerte werden nicht als Engine-Limit gerankt."
+                ),
+            })
+
+    if len(per_server) < 2:
+        return issues
+
+    def _check_endpoint_field(topic: str, message: str, getter) -> None:
+        values = {srv: getter(items) for srv, items in per_server.items()}
+        known = {k: v for k, v in values.items() if v not in (None, "", [], {})}
+        if len({json.dumps(v, sort_keys=True) for v in known.values()}) > 1:
+            detail = "; ".join(f"{k}: {json.dumps(v, ensure_ascii=False)}" for k, v in known.items())
+            issues.append({"level": "warning", "topic": topic, "message": f"{message} ({detail})"})
+
+    _check_endpoint_field(
+        "Endpoint-Lastprofil",
+        "Die Endpoint-Laeufe verwenden unterschiedliche Lastprofile und werden nicht gegeneinander gerankt",
+        lambda items: [item["ep"].get("load_mode") or (item["ep"].get("settings") or {}).get("load_mode") or "closed_loop" for item in items],
+    )
+    _check_endpoint_field(
+        "Endpoint-Ankunftsraten",
+        "Die Ankunftsraten unterscheiden sich zwischen den Servern",
+        lambda items: [(item["ep"].get("settings") or {}).get("arrival_rates_rps") or [] for item in items],
+    )
+    _check_endpoint_field(
+        "Endpoint-SLO",
+        "Die SLO-Schwellenwerte unterscheiden sich und werden nicht gegeneinander gerankt",
+        lambda items: [(item["ep"].get("settings") or {}).get("slo") or (item["ep"].get("request_metrics") or {}).get("slo") for item in items],
+    )
+    _check_endpoint_field(
+        "Endpoint-Token-Kalibrierung",
+        "Die Tokenizer-/Kalibrierungsnachweise unterscheiden sich zwischen den Servern",
+        lambda items: [
+            {
+                "verified": bool((item["ep"].get("token_calibration") or {}).get("verified")),
+                "tokenizer": ((item["ep"].get("token_calibration") or {}).get("tokenizer") or {}).get("name"),
+            }
+            for item in items
+            if (item["ep"].get("token_calibration") or {}).get("records")
+        ],
+    )
+    return issues
+
+
+def _endpoints_comparable(summaries: list[dict[str, Any]]) -> bool:
+    per_server_sigs = [_endpoint_signature(s) for s in summaries]
+    non_empty = [sig for sig in per_server_sigs if sig]
+    if not non_empty:
+        return False
+    for summary in summaries:
+        for m in summary.get("models", []):
+            ep = m.get("endpoint") or {}
+            if ep.get("status") == "ok" and (ep.get("scheduling") or {}).get("generator_saturated"):
+                return False
+    return len({json.dumps(sig, sort_keys=True) for sig in non_empty}) <= 1
+
+
 def _endpoint_records(summary: dict[str, Any]) -> list[dict[str, Any]]:
     out = []
     for m in summary.get("models", []):
@@ -297,14 +395,45 @@ def _endpoint_records(summary: dict[str, Any]) -> list[dict[str, Any]]:
         ep = m.get("endpoint") or {}
         if ep.get("status") != "ok":
             continue
+        load_mode = ep.get("load_mode") or (ep.get("settings") or {}).get("load_mode") or "closed_loop"
+        ep_cal = ep.get("token_calibration") or {}
         for level in ep.get("levels", []):
+            rm = level.get("request_metrics") or {}
+            lat = rm.get("latency") or {}
+            ttft = lat.get("ttft_s") or {}
+            tpot = lat.get("tpot_s") or {}
+            e2e = lat.get("e2e_s") or {}
+            gp = rm.get("goodput") or {}
+            reqs = rm.get("requests") or {}
+            sched = level.get("scheduling") or {}
+            lv_cal = level.get("token_calibration") or ep_cal
+            cal_states = lv_cal.get("states") or {}
+            cal_state = (
+                "exact"
+                if lv_cal.get("verified")
+                else (next(iter(cal_states), None) if lv_cal.get("records") else None)
+            )
             out.append({
                 "server": _server(summary), "model": model_name,
+                "load_mode": load_mode,
                 "concurrency": level.get("concurrency"),
+                "rate_rps": level.get("rate_rps"),
                 "system_tps": level.get("system_tps"),
                 "avg_interactivity_tps": level.get("avg_interactivity_tps"),
-                "ttft_p50_seconds": level.get("ttft_p50_seconds"),
-                "ttft_p95_seconds": level.get("ttft_p95_seconds"),
+                "ttft_p50_seconds": ttft.get("p50") if ttft.get("p50") is not None else level.get("ttft_p50_seconds"),
+                "ttft_p95_seconds": ttft.get("p95") if ttft.get("p95") is not None else level.get("ttft_p95_seconds"),
+                "ttft_p99_seconds": ttft.get("p99"),
+                "tpot_p50_seconds": tpot.get("p50"),
+                "tpot_p95_seconds": tpot.get("p95"),
+                "e2e_p95_seconds": e2e.get("p95"),
+                "request_goodput_rps": gp.get("requests_per_s"),
+                "token_goodput_tps": gp.get("output_tokens_per_s"),
+                "slo_pass": reqs.get("slo_pass"),
+                "slo_fail": reqs.get("slo_fail"),
+                "slo_unverifiable": reqs.get("slo_unverifiable"),
+                "missed_arrivals": level.get("missed_arrivals"),
+                "generator_saturated": sched.get("generator_saturated"),
+                "calibration_state": cal_state,
                 "successful": level.get("successful"),
                 "requests": level.get("requests"),
             })
@@ -584,35 +713,65 @@ def _bench_table_html(records: list[dict[str, Any]], servers: list[str]) -> str:
     )
 
 
-def _endpoint_table_html(records: list[dict[str, Any]], servers: list[str]) -> str:
+def _endpoint_table_html(records: list[dict[str, Any]], servers: list[str], *, comparable: bool = True) -> str:
     if not records:
         return "<p class='muted'>Keine Endpoint-Ergebnisse in den verglichenen Laeufen.</p>"
-    keys = sorted({(r["model"], r["concurrency"]) for r in records})
-    lookup = {(r["server"], r["model"], r["concurrency"]): r for r in records}
+    has_track_a = any(
+        r.get("rate_rps") is not None
+        or r.get("token_goodput_tps") is not None
+        or r.get("tpot_p95_seconds") is not None
+        for r in records
+    )
+    keys = sorted({(r["model"], r.get("rate_rps") if r.get("rate_rps") is not None else r["concurrency"], r.get("rate_rps") is not None) for r in records})
+    lookup = {(r["server"], r["model"], r.get("rate_rps") if r.get("rate_rps") is not None else r["concurrency"], r.get("rate_rps") is not None): r for r in records}
     rows = []
-    for model, conc in keys:
+    for model, load_val, is_rate in keys:
         cells = []
         for server in servers:
-            rec = lookup.get((server, model, conc))
+            rec = lookup.get((server, model, load_val, is_rate))
             if not rec:
-                cells.append("<td class='num muted'>—</td><td class='num muted'>—</td>")
+                cells.append("<td class='num muted'>—</td><td class='num muted'>—</td>" + ("<td class='num muted'>—</td><td class='num muted'>—</td>" if has_track_a else ""))
                 continue
-            cells.append(
-                f"<td class='num'>{fnum(rec.get('system_tps'))}</td>"
-                f"<td class='num'>{fms(rec.get('ttft_p95_seconds'))}</td>"
-            )
+            sat_note = "<br><span class='small status-timeout'>gesaettigt</span>" if rec.get("generator_saturated") else ""
+            if has_track_a:
+                cells.append(
+                    f"<td class='num'>{fnum(rec.get('system_tps'))}{sat_note}</td>"
+                    f"<td class='num'>{fnum(rec.get('token_goodput_tps'))}</td>"
+                    f"<td class='num'>{fms(rec.get('ttft_p95_seconds'))}</td>"
+                    f"<td class='num'>{fms(rec.get('tpot_p95_seconds'))}</td>"
+                )
+            else:
+                cells.append(
+                    f"<td class='num'>{fnum(rec.get('system_tps'))}</td>"
+                    f"<td class='num'>{fms(rec.get('ttft_p95_seconds'))}</td>"
+                )
+        load_str = f"{fnum(load_val, 2)} RPS" if is_rate else str(load_val)
         rows.append(
-            f"<tr><td>{esc(model)}</td><td class='num'>{esc(conc)}</td>{''.join(cells)}</tr>"
+            f"<tr><td>{esc(model)}</td><td class='num'>{esc(load_str)}</td>{''.join(cells)}</tr>"
         )
-    header = "".join(
-        f"<th class='num'>{esc(s)}<br><span class='small'>TPS</span></th>"
-        f"<th class='num'>{esc(s)}<br><span class='small'>TTFT P95 ms</span></th>"
-        for s in servers
+    if has_track_a:
+        header = "".join(
+            f"<th class='num'>{esc(s)}<br><span class='small'>TPS</span></th>"
+            f"<th class='num'>{esc(s)}<br><span class='small'>Goodput TPS</span></th>"
+            f"<th class='num'>{esc(s)}<br><span class='small'>TTFT P95 ms</span></th>"
+            f"<th class='num'>{esc(s)}<br><span class='small'>TPOT P95 ms</span></th>"
+            for s in servers
+        )
+    else:
+        header = "".join(
+            f"<th class='num'>{esc(s)}<br><span class='small'>TPS</span></th>"
+            f"<th class='num'>{esc(s)}<br><span class='small'>TTFT P95 ms</span></th>"
+            for s in servers
+        )
+    note = (
+        ""
+        if comparable
+        else "<p class='muted small'>Hinweis: Endpoint-Ergebnisse sind wegen unterschiedlicher Lastprofile, SLOs, Kalibrierung oder Generator-Saettigung nicht gegeneinander gerankt.</p>"
     )
     return (
         "<div class='table-wrap'><table><thead><tr><th>Modell</th>"
-        f"<th class='num'>Concurrency</th>{header}</tr></thead>"
-        f"<tbody>{''.join(rows)}</tbody></table></div>"
+        f"<th class='num'>{'Last / Concurrency' if has_track_a else 'Concurrency'}</th>{header}</tr></thead>"
+        f"<tbody>{''.join(rows)}</tbody></table></div>{note}"
     )
 
 
@@ -717,7 +876,8 @@ def _soak_table_html(records: list[dict[str, Any]], servers: list[str]) -> str:
 
 
 def _compute_scores(records: list[dict[str, Any]], endpoint_records: list[dict[str, Any]],
-                    efficiency: list[dict[str, Any]], servers: list[str]) -> dict[str, dict[str, Any]]:
+                    efficiency: list[dict[str, Any]], servers: list[str],
+                    *, endpoint_comparable: bool = True) -> dict[str, dict[str, Any]]:
     """Berechnet einen gewichteten Gesamtscore je Server. Bester Server pro Metrik = 100."""
     server_metrics: dict[str, dict[str, list[float]]] = {
         s: {"tg": [], "pp": [], "ep_tps": [], "eff": []} for s in servers
@@ -735,12 +895,13 @@ def _compute_scores(records: list[dict[str, Any]], endpoint_records: list[dict[s
         elif kind == "prompt":
             server_metrics[srv]["pp"].append(float(r["avg_ts"]))
 
-    for r in endpoint_records:
-        srv = r.get("server")
-        if srv not in server_metrics:
-            continue
-        if r.get("system_tps") is not None:
-            server_metrics[srv]["ep_tps"].append(float(r["system_tps"]))
+    if endpoint_comparable:
+        for r in endpoint_records:
+            srv = r.get("server")
+            if srv not in server_metrics:
+                continue
+            if r.get("system_tps") is not None:
+                server_metrics[srv]["ep_tps"].append(float(r["system_tps"]))
 
     comparable_efficiency = _comparable_efficiency_keys(efficiency, servers)
     for r in efficiency:
@@ -865,9 +1026,12 @@ def compare_summaries(inputs: list[str | Path], out_dir: str | Path) -> tuple[Pa
     issues = check_consistency(summaries)
     records = [r for s in summaries for r in _records(s)]
     endpoint_records = [r for s in summaries for r in _endpoint_records(s)]
+    endpoint_comparable = _endpoints_comparable(summaries)
     efficiency = [r for s in summaries for r in _efficiency_records(s)]
     soak_records = [r for s in summaries for r in _soak_records(s)]
-    scores = _compute_scores(records, endpoint_records, efficiency, servers)
+    scores = _compute_scores(
+        records, endpoint_records, efficiency, servers, endpoint_comparable=endpoint_comparable
+    )
 
     write_json(out / "comparison.json", {
         "servers": servers,
@@ -905,10 +1069,18 @@ def compare_summaries(inputs: list[str | Path], out_dir: str | Path) -> tuple[Pa
         w.writerows(records)
 
     if endpoint_records:
-        ep_fields = ["server", "model", "concurrency", "system_tps", "avg_interactivity_tps",
-                     "ttft_p50_seconds", "ttft_p95_seconds", "successful", "requests"]
+        ep_fields = [
+            "server", "model", "load_mode", "concurrency", "rate_rps",
+            "system_tps", "avg_interactivity_tps",
+            "ttft_p50_seconds", "ttft_p95_seconds", "ttft_p99_seconds",
+            "tpot_p50_seconds", "tpot_p95_seconds", "e2e_p95_seconds",
+            "request_goodput_rps", "token_goodput_tps",
+            "slo_pass", "slo_fail", "slo_unverifiable",
+            "missed_arrivals", "generator_saturated", "calibration_state",
+            "successful", "requests",
+        ]
         with (out / "comparison_endpoint.csv").open("w", newline="", encoding="utf-8-sig") as f:
-            w = csv.DictWriter(f, fieldnames=ep_fields)
+            w = csv.DictWriter(f, fieldnames=ep_fields, extrasaction="ignore")
             w.writeheader()
             w.writerows(endpoint_records)
 
@@ -926,7 +1098,7 @@ def compare_summaries(inputs: list[str | Path], out_dir: str | Path) -> tuple[Pa
         + score_block
         + "<h2>Hardware</h2>" + _hardware_table_html(summaries)
         + "<h2>Benchmark-Vergleich</h2>" + _bench_table_html(records, servers)
-        + "<h2>Endpoint- und Mehrbenutzer-Vergleich</h2>" + _endpoint_table_html(endpoint_records, servers)
+        + "<h2>Endpoint- und Mehrbenutzer-Vergleich</h2>" + _endpoint_table_html(endpoint_records, servers, comparable=endpoint_comparable)
         + "<h2>Energieeffizienz</h2>" + _efficiency_table_html(efficiency, servers)
         + "<h2>Dauerlast-Test (Soak)</h2>" + _soak_table_html(soak_records, servers)
         + "</main></body></html>"

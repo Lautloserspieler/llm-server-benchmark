@@ -37,6 +37,7 @@ def pull_selected_models(
     references: list[str],
     *,
     image: str | None = None,
+    backend_name: str = "vllm",
     log: LogFn | None = None,
 ) -> list[str]:
     root = Path(root).resolve()
@@ -56,10 +57,10 @@ def pull_selected_models(
     if not models:
         return []
 
-    state = backend_setup.ensure_backend("vllm", root, image, log=log)
-    selected_image = str(state.get("image") or image or backend_setup.DEFAULT_VLLM_IMAGE)
-    volume = str(state.get("volume") or backend_setup.volume_name("vllm"))
-    name = f"llmbench-vllm-download-{uuid.uuid4().hex[:12]}"
+    state = backend_setup.ensure_backend(backend_name, root, image, log=log)
+    selected_image = str(state.get("image") or image or backend_setup.default_image(backend_name))
+    volume = str(state.get("volume") or backend_setup.volume_name(backend_name))
+    name = f"llmbench-{backend_name}-download-{uuid.uuid4().hex[:12]}"
     failed: list[str] = []
     try:
         docker_backend.run_container(

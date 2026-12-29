@@ -53,18 +53,27 @@ def _backend(**kwargs):
     return SglangBackend(IMAGE, endpoint_cfg=endpoint_cfg, **kwargs)
 
 
-# --------------------------------------------------------------- Vorschau-Sperre
+# --------------------------------------------------------------- Beta-Status
 
 
-def test_sglang_is_not_selectable_yet():
-    assert "sglang" not in config.VALID_BACKENDS
-    assert "sglang" not in backend_setup.SUPPORTED_BACKENDS
-    assert backend_setup.SUPPORTED_BACKENDS == ("ollama", "vllm")
+def test_sglang_is_selectable_in_beta():
+    assert "sglang" in config.VALID_BACKENDS
+    assert "sglang" in backend_setup.SUPPORTED_BACKENDS
+    assert backend_setup.SUPPORTED_BACKENDS == ("ollama", "sglang", "vllm")
 
 
-def test_capabilities_are_all_off_until_validated():
+def test_capabilities_expose_validated_beta_features_only():
     caps = SglangBackend.capabilities.to_dict()
-    assert caps and not any(caps.values())
+    assert caps == {
+        "endpoint": True,
+        "streaming": True,
+        "concurrency": True,
+        "long_context": True,
+        "kv_cache_observation": False,
+        "oom_probe": True,
+        "quantization": False,
+        "multi_model": False,
+    }
     assert get_backend_capabilities({"tools": {"backend": "sglang"}}) is SglangBackend.capabilities
 
 

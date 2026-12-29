@@ -37,7 +37,8 @@
             "llama_cpp",
             "vllm",
             "tgi",
-            "ollama"
+            "ollama",
+            "sglang"
           ],
           "title": "Id",
           "type": "string"
@@ -2071,6 +2072,7 @@
                 "rocm-smi",
                 "rocm_smi",
                 "runtime",
+                "sglang",
                 "sysfs",
                 "system_profiler",
                 "tgi",

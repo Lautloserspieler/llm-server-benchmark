@@ -314,31 +314,76 @@ def _endpoint_group(ep: dict[str, Any]) -> RenderableType | None:
     if ep.get("status") != "ok":
         return Text(f"{_('Endpoint-Test fehlgeschlagen')}: {ep.get('error')}", style="bold red")
     settings = ep.get("settings") or {}
+    load_mode = ep.get("load_mode") or settings.get("load_mode") or "closed_loop"
     head = (
-        f"{_('Profil')}: {ep.get('profile')} · max_tokens {settings.get('max_tokens')} · "
-        f"seed {settings.get('seed')} · ignore_eos {settings.get('ignore_eos')} · "
+        f"{_('Profil')}: {ep.get('profile')} · {_('Lastprofil')}: {load_mode} · "
+        f"max_tokens {settings.get('max_tokens')} · seed {settings.get('seed')} · "
+        f"ignore_eos {settings.get('ignore_eos')} · "
         f"Warmup {(ep.get('warmup') or {}).get('requests')} {_('Requests (verworfen)')}"
     )
+    rm = ep.get("request_metrics") or {}
+    sched = ep.get("scheduling") or {}
+    cal = ep.get("token_calibration") or {}
+    extra_lines: list[RenderableType] = []
+    if rm:
+        reqs = rm.get("requests") or {}
+        gp = rm.get("goodput") or {}
+        extra_lines.append(
+            Text(
+                f"{_('Token-Goodput')}: {fnum(gp.get('output_tokens_per_s'))} tok/s · "
+                f"{_('Request-Goodput')}: {fnum(gp.get('requests_per_s'))} req/s · "
+                f"{_('SLO')}: {reqs.get('slo_pass', 0)}/{reqs.get('measured', 0)}",
+                style="dim",
+            )
+        )
+    if cal.get("records"):
+        cal_state = _("verifiziert") if cal.get("verified") else _("nicht verifiziert")
+        extra_lines.append(Text(f"{_('Token-Kalibrierung')}: {cal_state}", style="dim"))
+    if sched.get("generator_saturated"):
+        extra_lines.append(Text(_("Warnung: Lastgenerator gesaettigt"), style="bold yellow"))
+
+    has_track_a = bool(rm or sched or any(lv.get("rate_rps") is not None for lv in ep.get("levels", [])))
     table = Table(box=box.SIMPLE_HEAVY, header_style="bold")
-    table.add_column(_("Concurrency"), justify="right")
+    table.add_column(_("Last / Concurrency") if has_track_a else _("Concurrency"), justify="right")
     table.add_column(_("Erfolgreich"), justify="right")
     table.add_column(_("System TPS"), justify="right")
-    table.add_column(_("TPS/Request"), justify="right")
+    table.add_column(_("Goodput TPS") if has_track_a else _("TPS/Request"), justify="right")
     table.add_column(_("TTFT P50 ms"), justify="right")
     table.add_column(_("TTFT P95 ms"), justify="right")
+    if has_track_a:
+        table.add_column(_("TPOT P95 ms"), justify="right")
     for x in ep.get("levels", []):
         successful = f"{x.get('successful')}/{x.get('requests')}"
         if x.get("note"):
             successful += f"\n{x.get('note')}"
-        table.add_row(
-            str(x.get("concurrency")),
-            successful,
-            Text(fnum(x.get("system_tps")), style="bold"),
-            fnum(x.get("avg_interactivity_tps")),
-            fms(x.get("ttft_p50_seconds")),
-            fms(x.get("ttft_p95_seconds")),
-        )
-    return Group(Text(head, style="dim"), table)
+        lv_rm = x.get("request_metrics") or {}
+        lv_lat = lv_rm.get("latency") or {}
+        lv_gp = lv_rm.get("goodput") or {}
+        ttft = lv_lat.get("ttft_s") or {}
+        tpot = lv_lat.get("tpot_s") or {}
+        p50 = ttft.get("p50") if ttft.get("p50") is not None else x.get("ttft_p50_seconds")
+        p95 = ttft.get("p95") if ttft.get("p95") is not None else x.get("ttft_p95_seconds")
+        load_label = f"{fnum(x.get('rate_rps'), 2)} RPS" if x.get("rate_rps") is not None else str(x.get("concurrency"))
+        if has_track_a:
+            table.add_row(
+                load_label,
+                successful,
+                Text(fnum(x.get("system_tps")), style="bold"),
+                fnum(lv_gp.get("output_tokens_per_s")),
+                fms(p50),
+                fms(p95),
+                fms(tpot.get("p95")),
+            )
+        else:
+            table.add_row(
+                str(x.get("concurrency")),
+                successful,
+                Text(fnum(x.get("system_tps")), style="bold"),
+                fnum(x.get("avg_interactivity_tps")),
+                fms(p50),
+                fms(p95),
+            )
+    return Group(Text(head, style="dim"), *extra_lines, table)
 
 
 def _soak_table(soak_runs: list[dict[str, Any]]) -> RenderableType | None:
